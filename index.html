@@ -2942,9 +2942,103 @@ function pushTorxScrew(ops, c, rs) {
   ops.push({ t: 'poly', pts: gTorxPts(c.x, c.y, rs * 0.54, rs * 0.29, 90), fill: '#070b10', stroke: '#04070a', lw: 0.5, minPx: 2.4 });    // 별(Torx) 홈
 }
 
-// 나사 (외경 나사 홀더 SER 2525M-16 — 16ER 60° 삼각 인서트 · 스크류 온(상단 클램프 없음) · Torx 나사 1개 · 얇은 심(anvil))
-//  - 실제 Dormer Pramet SER 2525 M16 치수(H 25 · B 25 · LF 150 · LH 25~30 · WF 25 · 오프셋 0 · screw-on)와 제품 사진 실루엣 기준.
-//  - 절삭 팁(y=0)이 홀더 바닥(yBot 4.2)보다 4.2mm 아래로 돌출 → 나사산 깊이만큼 파고들어도(최대 ~2mm) 홀더가 가공물에 닿지 않는다.
+// 6각 별(Torx) 소켓 외곽 — 6개 로브를 가진 24각 별
+function gTorxPts(cx, cy, rOut, rIn, rotDeg) {
+  var pts = [], rot = (rotDeg || 0) * Math.PI / 180;
+  for (var k = 0; k < 6; k++) {
+    var a = rot + k * Math.PI / 3;
+    pts.push(gV(cx + Math.cos(a - 0.46) * rIn, cy + Math.sin(a - 0.46) * rIn));
+    pts.push(gV(cx + Math.cos(a - 0.22) * rOut, cy + Math.sin(a - 0.22) * rOut));
+    pts.push(gV(cx + Math.cos(a + 0.22) * rOut, cy + Math.sin(a + 0.22) * rOut));
+    pts.push(gV(cx + Math.cos(a + 0.46) * rIn, cy + Math.sin(a + 0.46) * rIn));
+  }
+  return pts;
+}
+// 인서트 외곽을 중심 C 기준 k배로 키운다 (포켓 림·심(anvil) 외곽용)
+function gScalePts(pts, C, k) {
+  var o = [];
+  for (var i = 0; i < pts.length; i++) o.push(gV(C.x + (pts[i].x - C.x) * k, C.y + (pts[i].y - C.y) * k));
+  return o;
+}
+// 볼록 다각형을 반평면 a*x + b*y + c ≥ 0 으로 자른다 (Sutherland–Hodgman)
+function gClipPoly(pts, a, b, c) {
+  var o = [];
+  for (var i = 0; i < pts.length; i++) {
+    var p = pts[i], q = pts[(i + 1) % pts.length];
+    var fp = a * p.x + b * p.y + c, fq = a * q.x + b * q.y + c;
+    if (fp >= 0) o.push(p);
+    if ((fp > 0 && fq < 0) || (fp < 0 && fq > 0)) {
+      var t = fp / (fp - fq);
+      o.push(gV(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t));
+    }
+  }
+  return o;
+}
+
+// 16ER 나사 인서트 실루엣 (사용자 제공 16ER 클로즈업 사진 기준)
+//  - 꼭짓점 3개는 60° 뾰족한 나사 날(절삭 코너는 노즈 R 호), 각 변 가운데는 살짝 오목하게 목 파인(스캘럽) 16ER 특유의 실루엣.
+//  - ins.pts(둥근 코너 삼각 외곽)를 받아 변마다 가운데 목 파임을 넣은 새 외곽 점 배열을 돌려준다.
+function gThreadInsert16ER(ins, ic) {
+  var depth = ic * 0.125;                    // 목 파임 깊이 ≈ 1.19mm (IC 9.525) — 미리보기에서도 또렷하되 지저분하지 않게
+  var t0 = 0.30, t1 = 0.68;                  // 변 길이 방향 목 파임 구간(0~1)
+  function side(P, Q) {
+    var d = gSub(Q, P), L = gLen(d), u = gNorm(d), n = gPerpCCW(u);   // n: CCW 외곽 안쪽(중심 쪽) 법선
+    var o = [], mid = (t0 + t1) / 2, hw = (t1 - t0) / 2, NS = 8;
+    for (var i = 0; i <= NS; i++) {
+      var t = t0 + (t1 - t0) * i / NS;
+      var k = (t - mid) / hw;
+      var off = depth * (1 - k * k);          // 가운데가 가장 깊은 오목 스캘럽
+      o.push(gAdd(gAdd(P, gMul(u, L * t)), gMul(n, off)));
+    }
+    return o;
+  }
+  var T2 = ins.T2, A2 = ins.A2, A1 = ins.A1, T1 = ins.T1;
+  var pts = [T2];
+  pts = pts.concat(side(T2, A2));            // 오른쪽 날 옆면 (아래→위)
+  pts.push(A2);
+  pts = pts.concat(side(A2, A1));            // 윗변 (오른→왼)
+  pts.push(A1);
+  pts = pts.concat(side(A1, T1));            // 왼쪽 날 옆면 (위→아래)
+  pts.push(T1);
+  // 절삭 코너 노즈 R 호 (T1 → 맨 아래 → T2)
+  var steps = 12, span = Math.PI - 60 * Math.PI / 180;
+  var a1 = Math.atan2(T1.y - ins.C.y, T1.x - ins.C.x);
+  for (var j = 1; j < steps; j++) {
+    var a = a1 + span * (j / steps);
+    pts.push(gAdd(ins.C, gMul(gV(Math.cos(a), Math.sin(a)), ins.r)));
+  }
+  // 같은 순서 유지: [T2, ...오른쪽 변..., A2, ...윗변..., A1, ...왼쪽 변..., T1, ...호...]
+  return pts;
+}
+
+// Torx(별) 버튼 볼트 1개 — 핑거 클램프 암 윗끝을 헤드 면에 누르는 별 소켓 볼트(사진의 밝은 둥근 머리 + 검은 별 홈)
+function pushTorxBolt(ops, c, rs) {
+  ops.push({ t: 'circle', x: c.x, y: c.y, r: rs * 1.26, fill: '#141a21', stroke: '#05080c', lw: 1.0 });                                           // 접시 카라(어두운 링)
+  ops.push({ t: 'circle', x: c.x, y: c.y, r: rs, fill: 'bolt', stroke: '#0c1219', lw: 1.25 });                                                  // 버튼 머리(밝은 금속)
+  ops.push({ t: 'circle', x: c.x, y: c.y, r: rs * 0.70, fill: 'rgba(18,25,34,.42)', stroke: 'rgba(255,255,255,.42)', lw: 0.8, minPx: 3.0 });    // 머리 둘레 베벨
+  ops.push({ t: 'arc', x: c.x, y: c.y, r: rs * 0.88, a0: 105 * Math.PI / 180, a1: 170 * Math.PI / 180, stroke: 'rgba(255,255,255,.58)', lw: 1.0, minPx: 2.6 }); // 윗면 반짝임
+  ops.push({ t: 'poly', pts: gTorxPts(c.x, c.y, rs * 0.52, rs * 0.27, 90), fill: '#070b10', stroke: '#04070a', lw: 0.5, minPx: 2.4 });          // 별(Torx) 홈
+}
+
+// 핑거 클램프 암(검은 강철 레버) 1개 — 아래 코를 인서트 중앙 구멍에 꽂아 누르고, 윗끝은 헤드 면 Torx 볼트 1개로 고정
+//  - 인서트 안에는 별도 스크류 머리 없이 클램프 코가 꽂힌 어두운 구멍만 보인다.
+function pushFingerClamp(ops, Hc, boltC, holeR, armR) {
+  var dv = gSub(boltC, Hc), L = gLen(dv), u = gNorm(dv);
+  var mid = gMul(gAdd(Hc, boltC), 0.5), half = L / 2;      // gRoundRect 의 u 좌표는 mid 기준: Hc = -half, boltC = +half
+  var pv = gPerpCCW(u);
+  ops.push({ t: 'circle', x: Hc.x, y: Hc.y, r: holeR, fill: '#0d131b', stroke: '#05080c', lw: 1.1 });                                           // 인서트 중앙 구멍(어두운 포켓)
+  ops.push({ t: 'circle', x: Hc.x, y: Hc.y, r: holeR * 0.74, fill: 'rgba(150,118,58,.30)', stroke: 'rgba(190,155,80,.30)', lw: 0.7, minPx: 3.0 }); // 구멍 안쪽 카운터싱크 링(사진의 금빛 보어)
+  ops.push({ t: 'poly', pts: gRoundRect(mid, u, -half - holeR * 0.50, -half + holeR * 0.98, holeR * 0.68, holeR * 0.46), fill: '#1b222b', stroke: '#05080c', lw: 1.3 }); // 코(구멍에 꽂힌 둥근 아래 끝)
+  ops.push({ t: 'poly', pts: gRoundRect(mid, u, -half + holeR * 0.30, half - 0.15, armR, armR * 0.85), fill: '#1a2028', stroke: '#05080c', lw: 1.5 });                    // 레버 몸통(검은 강철 암)
+  ops.push({ t: 'line', pts: [gAdd(mid, gAdd(gMul(u, -half + holeR * 0.55), gMul(pv, armR * 0.42))), gAdd(mid, gAdd(gMul(u, half - armR * 1.5), gMul(pv, armR * 0.42)))], stroke: 'rgba(190,205,225,.30)', lw: 1.0, minPx: 2.4 }); // 암 윗면 하이라이트
+  ops.push({ t: 'line', pts: [gAdd(mid, gAdd(gMul(u, -half + holeR * 0.55), gMul(pv, -armR * 0.30))), gAdd(mid, gAdd(gMul(u, half - armR * 1.5), gMul(pv, -armR * 0.30)))], stroke: 'rgba(0,0,0,.45)', lw: 1.2, minPx: 2.4 }); // 암 아랫면 음영
+  ops.push({ t: 'circle', x: boltC.x, y: boltC.y, r: armR * 1.42, fill: '#141a21', stroke: '#05080c', lw: 1.0 });                               // 볼트가 누르는 자리(암 윗끝의 어두운 자리)
+}
+
+// 나사 (외경 나사 홀더 SER 2525M-16 — 16ER 60° 삼각 인서트 · 핑거 클램프 암 1개 + Torx 볼트 1개 · 심(anvil) · 각진 헤드 블록)
+//  - 사용자 제공 실물 사진(2026-12-27): 25×25 직선 생크 끝에 살짝 두툼한 각진 헤드 블록, 아래 포켓에 16ER 인서트(변 가운데가 목 파인 실루엣) + 어두운 회색 카바이드 심,
+//    검은 핑거 클램프 암이 인서트 중앙 구멍에 코를 꽂아 누르고 윗끝은 헤드 면 Torx(별) 볼트 1개로 고정.
+//  - 절삭 팁(y=0)이 홀더 바닥(yBot 4.2)보다 4.2mm 아래로 돌출 → 나사산 깊이만큼 파고들어도 홀더가 가공물에 닿지 않는다.
 //  - RH: 왼쪽(척 쪽) 포켓 턱은 인서트 왼쪽 코너(x=-8.25) 바깥으로 나오지 않게 타이트하게 감싸고,
 //        오른쪽(심압대·회전 센터 쪽) 헤드 하단은 팁 옆에서 인서트 옆면을 따라 60°로 가파르게 비켜 올라간다.
 //  - LH 는 paint 단계에서 좌우 미러, N 은 좌우 대칭(같은 yBot 4.2).
@@ -2955,53 +3049,89 @@ function buildThreadGeom(geom, cfg, modelName, hand) {
   var ic = (hm && hm.ic) ? hm.ic : 9.525;
   var ins = buildInsertOutline(60, ic, cfg.noseR, 90, true);
   ins.shape = 'thread';
-  ins.ridge = [ins.T1, ins.A1, ins.A2, ins.T2];
+  ins.pts = gThreadInsert16ER(ins, ic);                 // 16ER 실루엣 — 변 가운데가 목 파인 삼각 인서트
+  ins.ridge = gScalePts(ins.pts, gV(0, (ins.A1.y + ins.A2.y + ins.P.y) / 3), 0.70);  // 안쪽 칩브레이커 능선(작은 삼각)
   var ops = geom.ops;
-  var W = TOOL_SHANK_W, yBot = 4.2, tShim = 1.05, tRim = 1.60, jawOut = 2.0;
+  var W = TOOL_SHANK_W, yBot = 4.2, tShim = 1.8, tRim = 3.0, stepB = 1.2, cT = 1.8;
   var A1 = ins.A1, A2 = ins.A2, r = ins.r;
-  var Hc = gV(0, (A1.y + A2.y + ins.P.y) / 3);          // 인서트 중심 = 내접원 중심 = Torx 나사 자리
+  var Hc = gV(0, (A1.y + A2.y + ins.P.y) / 3);          // 인서트 중심(내접원 중심) — 클램프 코가 꽂히는 구멍 자리
   var headTop = Math.max(LH, 25.5);
   var flankK = 1 / Math.tan(60 * Math.PI / 180);        // 60° 인서트 옆면 기울기(Δx/Δy)
-  var rimX = flankK * (yBot + r) + jawOut;              // 홀더 바닥 평면 끝(팁 양옆) — 인서트 노즈(y=4.2 에서 ±2.54)만 내어 준다
-  var qY = 16.2, qX = flankK * (qY + r) + jawOut;       // 오른쪽 릴리프가 인서트 오른쪽 코너(y≈14.1)·포켓 턱을 막 지나는 높이·x
-  var kShim = 1 + tShim / (ic / 2), kRim = 1 + tRim / (ic / 2);   // 인서트 → 심(anvil) → 포켓 림(어두운 강철) 순서로 바깥으로 커진다
-  var seatPoly, shimPoly;
+  var kShim = 1 + tShim / (ic / 2), kRim = 1 + tRim / (ic / 2);   // 인서트 → 심(anvil, +1.8) → 포켓 림(어두운 강철, +3.0)
+  var holeR = 2.55, armR = 1.55, boltR = 2.6;
+  var seatPoly, shimPoly, seatL, seatR, qY, qX, boltC, headPts;
   if (hand === 'N') {
-    var halfN = W / 2;
-    ops.push({ t: 'poly', pts: [gV(-rimX, yBot), gV(rimX, yBot), gV(qX, qY), gV(halfN, headTop), gV(-halfN, headTop), gV(-qX, qY)], fill: 'steel', stroke: '#0c1219', lw: 1.6 });
-    ops.push({ t: 'line', pts: [gV(rimX - 1.15, 6.6), gV(qX - 0.7, qY - 1.1)], stroke: 'rgba(255,255,255,.16)', lw: 1.1, minPx: 2.2 });
-    ops.push({ t: 'line', pts: [gV(-(rimX - 1.15), 6.6), gV(-(qX - 0.7), qY - 1.1)], stroke: 'rgba(255,255,255,.16)', lw: 1.1, minPx: 2.2 });
-    ops.push({ t: 'poly', pts: gRectPts(-halfN, headTop, halfN, TOOL_TOP_Y), fill: 'body', stroke: '#0c1219', lw: 1.6 });
-    ops.push({ t: 'line', pts: [gV(-halfN, headTop + 0.28), gV(halfN, headTop + 0.28)], stroke: 'rgba(0,0,0,.6)', lw: 1.6 });
-    ops.push({ t: 'line', pts: [gV(-halfN + 1.5, TOOL_TOP_Y - 4), gV(-halfN + 1.5, headTop + 2.5)], stroke: 'rgba(255,255,255,.15)', lw: 1.2, minPx: 2.2 });
-    pushBreakLine(ops, -halfN, W);
     seatPoly = gClipPoly(gScalePts(ins.pts, Hc, kRim), 0, 1, -yBot);
     shimPoly = gClipPoly(gScalePts(ins.pts, Hc, kShim), 0, 1, -yBot);
+    seatR = 0;
+    for (var kn = 0; kn < seatPoly.length; kn++) if (Math.abs(seatPoly[kn].y - yBot) < 1e-6) seatR = Math.max(seatR, Math.abs(seatPoly[kn].x));
+    seatR = Math.max(seatR, 4.5);
+    var halfB = W / 2 + stepB;                          // 헤드 블록 반폭 — 25 생크보다 좌우 1.2mm 씩 두툼
+    qX = halfB; qY = yBot + (halfB - seatR) / flankK;   // 60° 릴리프가 블록 옆면에 닿는 높이
+    headPts = [gV(-seatR, yBot), gV(seatR, yBot), gV(qX, qY), gV(halfB, headTop - cT), gV(halfB - cT, headTop), gV(-(halfB - cT), headTop), gV(-halfB, headTop - cT), gV(-qX, qY)];
+    boltC = gV(0, headTop - 4.5);
   } else {
     var SH_L = off, SH_R = off + W;                     // SER 2525M-16: 오프셋 0 (직선 25×25 생크 x=0..25)
-    var xJ = -8.08;                                     // 포켓 턱(-Z 쪽) 바깥선 — 인서트 왼쪽 코너(-8.25)보다 안쪽(불쑥 튀어나오지 않음)
-    var yJ1 = (Math.abs(xJ) - jawOut) / flankK - r;     // 왼쪽 옆면 턱 라인이 수직 턱과 만나는 높이
-    var p0 = gV(-rimX, yBot), p0R = gV(rimX, yBot);
-    var p1 = gV(xJ, yJ1), p2 = gV(xJ, 15.9);            // 인서트 왼쪽 코너(A1.y≈14.09)를 감싸는 짧은 수직 턱
-    var peak = gV(xJ - 0.10, 21.8);                     // 헤드 왼쪽 어깨 꼭지 — 인서트 왼쪽 코너(-8.25)보다는 안쪽
-    ops.push({ t: 'poly', pts: [p0, p1, p2, peak, gV(SH_L, headTop), gV(SH_R, headTop), gV(qX, qY), p0R], fill: 'steel', stroke: '#0c1219', lw: 1.6 });
-    ops.push({ t: 'line', pts: [gV(-3.6, 6.2), gV(-7.3, 10.9)], stroke: 'rgba(255,255,255,.15)', lw: 1.1, minPx: 2.2 });         // 왼쪽 포켓 턱 하이라이트
-    ops.push({ t: 'line', pts: [gV(5.1, 6.9), gV(qX - 0.7, qY - 1.1)], stroke: 'rgba(255,255,255,.17)', lw: 1.1, minPx: 2.2 });   // 오른쪽 릴리프 하이라이트
-    ops.push({ t: 'line', pts: [gV(peak.x + 1.35, peak.y + 0.55), gV(SH_L - 0.65, 25.0)], stroke: 'rgba(255,255,255,.20)', lw: 1.1, minPx: 2.2 }); // 어깨 비스듬면 하이라이트
-    ops.push({ t: 'poly', pts: gRectPts(SH_L, headTop, SH_R, TOOL_TOP_Y), fill: 'body', stroke: '#0c1219', lw: 1.6 });
-    ops.push({ t: 'line', pts: [gV(SH_L, headTop + 0.28), gV(SH_R, headTop + 0.28)], stroke: 'rgba(0,0,0,.6)', lw: 1.6 });
-    ops.push({ t: 'line', pts: [gV(SH_L + 1.5, TOOL_TOP_Y - 4), gV(SH_L + 1.5, headTop + 2.5)], stroke: 'rgba(255,255,255,.15)', lw: 1.2, minPx: 2.2 });
-    pushBreakLine(ops, SH_L, W);
-    seatPoly = gClipPoly(gClipPoly(gScalePts(ins.pts, Hc, kRim), 1, 0, -(xJ + 0.04)), 0, 1, -yBot);
-    shimPoly = gClipPoly(gClipPoly(gScalePts(ins.pts, Hc, kShim), 1, 0, -(xJ + 0.72)), 0, 1, -yBot);
+    var xJ = -8.12;                                     // 포켓 턱(-Z 쪽) 바깥선 — 인서트 왼쪽 코너(-8.25)보다 안쪽(타이트)
+    seatPoly = gClipPoly(gClipPoly(gScalePts(ins.pts, Hc, kRim), 1, 0, -(xJ + 0.05)), 0, 1, -yBot);
+    shimPoly = gClipPoly(gClipPoly(gScalePts(ins.pts, Hc, kShim), 1, 0, -(xJ + 0.62)), 0, 1, -yBot);
+    seatL = 1e9; seatR = -1e9;
+    for (var kr = 0; kr < seatPoly.length; kr++) {
+      if (Math.abs(seatPoly[kr].y - yBot) < 1e-6) { seatL = Math.min(seatL, seatPoly[kr].x); seatR = Math.max(seatR, seatPoly[kr].x); }
+    }
+    seatL = Math.min(seatL, -4.5); seatR = Math.max(seatR, 4.5);
+    var yJ1 = yBot + (Math.abs(xJ) - Math.abs(seatL)) / flankK;   // 왼쪽 옆면 턱 라인이 수직 턱과 만나는 높이
+    var ySH = Hc.y + kRim * (A1.y - Hc.y) + 0.35;       // 포켓 림 윗선(A1' y≈17.1)을 덮는 턱 높이
+    var HXL = SH_L - stepB, HXR = SH_R + stepB;         // 헤드 블록 — 25×25 생크보다 좌우로 1.2mm 씩 두툼
+    var yBL = ySH + 3.9;                                // 어깨 비스듬면이 블록 왼쪽 옆면에 닿는 높이
+    qY = ySH + 0.55;                                    // 릴리프가 포켓 림 오른쪽 코너를 막 지나는 높이
+    qX = seatR + flankK * (qY - yBot) + 0.35;           // 60° 릴리프 위끝
+    var yR1 = qY + 3.4;                                 // 블록 오른쪽 아래 (여기서 챔퍼처럼 릴리프 위끝으로 내려온다)
+    headPts = [
+      gV(seatL, yBot), gV(xJ, yJ1), gV(xJ, ySH), gV(HXL, yBL), gV(HXL, headTop - cT),
+      gV(HXL + cT, headTop), gV(HXR - cT, headTop), gV(HXR, headTop - cT), gV(HXR, yR1), gV(qX, qY), gV(seatR, yBot)
+    ];
+    boltC = gV(5.5, headTop - 4.3);                     // 헤드 면 위 Torx 볼트 자리(인서트 중심에서 오른쪽 위로 기울어)
   }
-  // 포켓 받침(어두운 강철 림) → 얇은 심(anvil, 회색 초경) → 인서트 → Torx 나사 1개
+  // ---------- 1) 헤드 블록(살짝 두툼한 각진 강철 블록) ----------
+  ops.push({ t: 'poly', pts: headPts, fill: 'steel', stroke: '#0c1219', lw: 1.6 });
+  if (hand === 'N') {
+    ops.push({ t: 'line', pts: [gV(seatR + 1.2, yBot + 1.4), gV(qX - 1.0, qY - 1.5)], stroke: 'rgba(255,255,255,.17)', lw: 1.1, minPx: 2.2 });
+    ops.push({ t: 'line', pts: [gV(-(seatR + 1.2), yBot + 1.4), gV(-(qX - 1.0), qY - 1.5)], stroke: 'rgba(255,255,255,.17)', lw: 1.1, minPx: 2.2 });
+    ops.push({ t: 'line', pts: [gV(-(halfB - 0.85), qY + 1.2), gV(-(halfB - 0.85), headTop - cT - 0.9)], stroke: 'rgba(255,255,255,.15)', lw: 1.1, minPx: 2.2 });
+    ops.push({ t: 'line', pts: [gV(halfB - 0.85, qY + 1.2), gV(halfB - 0.85, headTop - cT - 0.9)], stroke: 'rgba(255,255,255,.15)', lw: 1.1, minPx: 2.2 });
+  } else {
+    ops.push({ t: 'line', pts: [gV(seatL + 1.35, yBot + 1.5), gV(xJ + 1.05, yJ1 - 0.5)], stroke: 'rgba(255,255,255,.15)', lw: 1.1, minPx: 2.2 });       // 왼쪽 옆면 턱 하이라이트
+    ops.push({ t: 'line', pts: [gV(xJ + 0.9, yJ1 + 1.2), gV(xJ + 0.9, ySH - 0.8)], stroke: 'rgba(255,255,255,.13)', lw: 1.1, minPx: 2.2 });           // 왼쪽 수직 턱 하이라이트
+    ops.push({ t: 'line', pts: [gV(xJ + 1.7, ySH + 1.2), gV(HXL - 0.5, yBL - 0.6)], stroke: 'rgba(255,255,255,.20)', lw: 1.1, minPx: 2.2 });          // 어깨 비스듬면 하이라이트
+    ops.push({ t: 'line', pts: [gV(HXL + 0.72, yBL + 1.4), gV(HXL + 0.72, headTop - cT - 1.0)], stroke: 'rgba(255,255,255,.14)', lw: 1.1, minPx: 2.2 }); // 블록 왼쪽 모서리
+    ops.push({ t: 'line', pts: [gV(seatR + 1.35, yBot + 1.6), gV(qX - 1.0, qY - 1.5)], stroke: 'rgba(255,255,255,.17)', lw: 1.1, minPx: 2.2 });       // 오른쪽 릴리프 하이라이트
+    ops.push({ t: 'line', pts: [gV(qX + 1.5, qY + 0.9), gV(HXR - 1.6, yR1 - 0.4)], stroke: 'rgba(255,255,255,.15)', lw: 1.1, minPx: 2.2 });            // 블록 아랫면(챔퍼) 하이라이트
+    ops.push({ t: 'line', pts: [gV(HXR - 0.85, yR1 + 1.2), gV(HXR - 0.85, headTop - cT - 0.9)], stroke: 'rgba(255,255,255,.16)', lw: 1.1, minPx: 2.2 }); // 블록 오른쪽 모서리
+  }
+  // ---------- 2) 생크(25×25 직선 생크, 파단선) ----------
+  var shHalf = W / 2;
+  if (hand === 'N') {
+    ops.push({ t: 'poly', pts: gRectPts(-shHalf, headTop, shHalf, TOOL_TOP_Y), fill: 'body', stroke: '#0c1219', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(-shHalf, headTop + 0.28), gV(shHalf, headTop + 0.28)], stroke: 'rgba(0,0,0,.6)', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(-shHalf + 1.5, TOOL_TOP_Y - 4), gV(-shHalf + 1.5, headTop + 2.5)], stroke: 'rgba(255,255,255,.15)', lw: 1.2, minPx: 2.2 });
+    pushBreakLine(ops, -shHalf, W);
+  } else {
+    ops.push({ t: 'poly', pts: gRectPts(off, headTop, off + W, TOOL_TOP_Y), fill: 'body', stroke: '#0c1219', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(off, headTop + 0.28), gV(off + W, headTop + 0.28)], stroke: 'rgba(0,0,0,.6)', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(off + 1.5, TOOL_TOP_Y - 4), gV(off + 1.5, headTop + 2.5)], stroke: 'rgba(255,255,255,.15)', lw: 1.2, minPx: 2.2 });
+    pushBreakLine(ops, off, W);
+  }
+  // ---------- 3) 포켓 받침(어두운 강철 림) → 심(anvil, 회색 초경) → 16ER 인서트 → 핑거 클램프 암 → Torx 볼트 ----------
   ops.push({ t: 'poly', pts: seatPoly, fill: '#262e3a', stroke: '#0a0e13', lw: 0.9 });
   ops.push({ t: 'poly', pts: shimPoly, fill: '#66727f', stroke: '#10161d', lw: 0.8 });
   ops.push({ t: 'poly', pts: ins.pts, fill: 'insert', stroke: '#141008', lw: 1.5 });
-  ops.push({ t: 'line', pts: ins.ridge, stroke: 'rgba(255,255,255,.42)', lw: 1.0, minPx: 2.4 });
-  pushTorxScrew(ops, Hc, 2.65);
-  geom.info = { shape: 'thread', ins: ins, hole: Hc, noseR: ins.r, model: modelName || 'SER 2525M-16', lh: LH, headTop: headTop, yBot: yBot, lead: 90, sec: 30, off: (hand === 'N') ? 0 : off };
+  ops.push({ t: 'poly', pts: ins.ridge, fill: 'rgba(0,0,0,.10)', stroke: 'rgba(255,255,255,.30)', lw: 0.9, minPx: 2.2 });   // 안쪽 칩브레이커 능선(작은 삼각)
+  ops.push({ t: 'line', pts: [ins.T1, ins.A1], stroke: 'rgba(255,255,255,.42)', lw: 1.0, minPx: 2.4 });                     // 왼쪽 절삭날 능선 하이라이트
+  ops.push({ t: 'line', pts: [ins.T2, ins.A2], stroke: 'rgba(255,255,255,.42)', lw: 1.0, minPx: 2.4 });                     // 오른쪽 절삭날 능선 하이라이트
+  pushFingerClamp(ops, Hc, boltC, holeR, armR);
+  pushTorxBolt(ops, boltC, boltR);
+  geom.info = { shape: 'thread', ins: ins, hole: Hc, boltC: boltC, noseR: ins.r, model: modelName || 'SER 2525M-16', lh: LH, headTop: headTop, yBot: yBot, lead: 90, sec: 30, off: (hand === 'N') ? 0 : off };
 }
 
 // 드릴 (초경 트위스트 드릴 SD-8/SD-12): 가로 원통 생크 — 오른쪽(+Z, 심압대 쪽)에서 왼쪽(-Z, 척 쪽)으로 들어간다
