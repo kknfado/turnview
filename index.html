@@ -2899,7 +2899,55 @@ function buildGrooveGeom(geom, cfg, modelName, hand) {
   }
 }
 
-// 나사 (외경 나사 홀더 SER 2525M-16 — 16ER 60° 삼각 인서트 + 핑거 클램프 + 육각 볼트 + 사선 어깨 헤드 블록): 세로 생크, 오프셋 0
+// 6각 별(Torx) 소켓 외곽 — 6개 로브를 가진 24각 별
+function gTorxPts(cx, cy, rOut, rIn, rotDeg) {
+  var pts = [], rot = (rotDeg || 0) * Math.PI / 180;
+  for (var k = 0; k < 6; k++) {
+    var a = rot + k * Math.PI / 3;
+    pts.push(gV(cx + Math.cos(a - 0.46) * rIn, cy + Math.sin(a - 0.46) * rIn));
+    pts.push(gV(cx + Math.cos(a - 0.22) * rOut, cy + Math.sin(a - 0.22) * rOut));
+    pts.push(gV(cx + Math.cos(a + 0.22) * rOut, cy + Math.sin(a + 0.22) * rOut));
+    pts.push(gV(cx + Math.cos(a + 0.46) * rIn, cy + Math.sin(a + 0.46) * rIn));
+  }
+  return pts;
+}
+// 인서트 외곽을 중심 C 기준 k배로 키운다 (포켓 림·심(anvil) 외곽용)
+function gScalePts(pts, C, k) {
+  var o = [];
+  for (var i = 0; i < pts.length; i++) o.push(gV(C.x + (pts[i].x - C.x) * k, C.y + (pts[i].y - C.y) * k));
+  return o;
+}
+// 볼록 다각형을 반평면 a*x + b*y + c ≥ 0 으로 자른다 (Sutherland–Hodgman)
+function gClipPoly(pts, a, b, c) {
+  var o = [];
+  for (var i = 0; i < pts.length; i++) {
+    var p = pts[i], q = pts[(i + 1) % pts.length];
+    var fp = a * p.x + b * p.y + c, fq = a * q.x + b * q.y + c;
+    if (fp >= 0) o.push(p);
+    if ((fp > 0 && fq < 0) || (fp < 0 && fq > 0)) {
+      var t = fp / (fp - fq);
+      o.push(gV(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t));
+    }
+  }
+  return o;
+}
+
+// Torx(별) 스크류 1개 — 카운터싱크 테두리 + 금속 머리(베벨 링·하이라이트) + 별 홈
+//  - 실제 SER 2525M-16 은 핑거 클램프 없이 인서트 중앙 Torx 나사(16ER용 S16, T15) 하나로 체결한다.
+function pushTorxScrew(ops, c, rs) {
+  ops.push({ t: 'circle', x: c.x, y: c.y, r: rs * 1.24, fill: '#131a23', stroke: '#05080c', lw: 1.0 });                       // 카운터싱크 자리(어두운 링)
+  ops.push({ t: 'circle', x: c.x, y: c.y, r: rs, fill: 'bolt', stroke: '#0c1219', lw: 1.25 });                                // 나사 머리(금속 원형)
+  ops.push({ t: 'circle', x: c.x, y: c.y, r: rs * 0.72, fill: 'rgba(18,25,34,.40)', stroke: 'rgba(255,255,255,.40)', lw: 0.8, minPx: 3.0 }); // 머리 둘레 베벨
+  ops.push({ t: 'arc', x: c.x, y: c.y, r: rs * 0.88, a0: 108 * Math.PI / 180, a1: 172 * Math.PI / 180, stroke: 'rgba(255,255,255,.55)', lw: 1.0, minPx: 2.6 }); // 윗면 반짝임
+  ops.push({ t: 'poly', pts: gTorxPts(c.x, c.y, rs * 0.54, rs * 0.29, 90), fill: '#070b10', stroke: '#04070a', lw: 0.5, minPx: 2.4 });    // 별(Torx) 홈
+}
+
+// 나사 (외경 나사 홀더 SER 2525M-16 — 16ER 60° 삼각 인서트 · 스크류 온(상단 클램프 없음) · Torx 나사 1개 · 얇은 심(anvil))
+//  - 실제 Dormer Pramet SER 2525 M16 치수(H 25 · B 25 · LF 150 · LH 25~30 · WF 25 · 오프셋 0 · screw-on)와 제품 사진 실루엣 기준.
+//  - 절삭 팁(y=0)이 홀더 바닥(yBot 4.2)보다 4.2mm 아래로 돌출 → 나사산 깊이만큼 파고들어도(최대 ~2mm) 홀더가 가공물에 닿지 않는다.
+//  - RH: 왼쪽(척 쪽) 포켓 턱은 인서트 왼쪽 코너(x=-8.25) 바깥으로 나오지 않게 타이트하게 감싸고,
+//        오른쪽(심압대·회전 센터 쪽) 헤드 하단은 팁 옆에서 인서트 옆면을 따라 60°로 가파르게 비켜 올라간다.
+//  - LH 는 paint 단계에서 좌우 미러, N 은 좌우 대칭(같은 yBot 4.2).
 function buildThreadGeom(geom, cfg, modelName, hand) {
   var hm = HOLDER_MODELS[modelName] || HOLDER_MODELS['SER 2525M-16'] || null;
   var off = (hm && hm.off !== undefined) ? hm.off : 0;
@@ -2909,40 +2957,51 @@ function buildThreadGeom(geom, cfg, modelName, hand) {
   ins.shape = 'thread';
   ins.ridge = [ins.T1, ins.A1, ins.A2, ins.T2];
   var ops = geom.ops;
-  var W = TOOL_SHANK_W, yBot = 0.42, tRim = 0.6;
-  var A1 = ins.A1, A2 = ins.A2;
-  var Hc = gV(0, (A1.y + A2.y + ins.P.y) / 3);
-  var holeR = 1.9;
-  var seatPoly;
+  var W = TOOL_SHANK_W, yBot = 4.2, tShim = 1.05, tRim = 1.60, jawOut = 2.0;
+  var A1 = ins.A1, A2 = ins.A2, r = ins.r;
+  var Hc = gV(0, (A1.y + A2.y + ins.P.y) / 3);          // 인서트 중심 = 내접원 중심 = Torx 나사 자리
+  var headTop = Math.max(LH, 25.5);
+  var flankK = 1 / Math.tan(60 * Math.PI / 180);        // 60° 인서트 옆면 기울기(Δx/Δy)
+  var rimX = flankK * (yBot + r) + jawOut;              // 홀더 바닥 평면 끝(팁 양옆) — 인서트 노즈(y=4.2 에서 ±2.54)만 내어 준다
+  var qY = 16.2, qX = flankK * (qY + r) + jawOut;       // 오른쪽 릴리프가 인서트 오른쪽 코너(y≈14.1)·포켓 턱을 막 지나는 높이·x
+  var kShim = 1 + tShim / (ic / 2), kRim = 1 + tRim / (ic / 2);   // 인서트 → 심(anvil) → 포켓 림(어두운 강철) 순서로 바깥으로 커진다
+  var seatPoly, shimPoly;
   if (hand === 'N') {
     var halfN = W / 2;
-    var headTopN = LH, chDXn = 5.2, chDYn = chDXn * (11.4 / 8.6);
-    ops.push({ t: 'poly', pts: [gV(-halfN + chDXn, yBot), gV(halfN - chDXn, yBot), gV(halfN, yBot + chDYn), gV(halfN, headTopN - 1.4), gV(halfN - 1.4, headTopN), gV(-halfN + 1.4, headTopN), gV(-halfN, headTopN - 1.4), gV(-halfN, yBot + chDYn)], fill: 'steel', stroke: '#0c1219', lw: 1.6 });
-    ops.push({ t: 'poly', pts: gRectPts(-halfN, headTopN, halfN, TOOL_TOP_Y), fill: 'body', stroke: '#0c1219', lw: 1.6 });
-    ops.push({ t: 'line', pts: [gV(-halfN, headTopN + 0.28), gV(halfN, headTopN + 0.28)], stroke: 'rgba(0,0,0,.6)', lw: 1.6 });
+    ops.push({ t: 'poly', pts: [gV(-rimX, yBot), gV(rimX, yBot), gV(qX, qY), gV(halfN, headTop), gV(-halfN, headTop), gV(-qX, qY)], fill: 'steel', stroke: '#0c1219', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(rimX - 1.15, 6.6), gV(qX - 0.7, qY - 1.1)], stroke: 'rgba(255,255,255,.16)', lw: 1.1, minPx: 2.2 });
+    ops.push({ t: 'line', pts: [gV(-(rimX - 1.15), 6.6), gV(-(qX - 0.7), qY - 1.1)], stroke: 'rgba(255,255,255,.16)', lw: 1.1, minPx: 2.2 });
+    ops.push({ t: 'poly', pts: gRectPts(-halfN, headTop, halfN, TOOL_TOP_Y), fill: 'body', stroke: '#0c1219', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(-halfN, headTop + 0.28), gV(halfN, headTop + 0.28)], stroke: 'rgba(0,0,0,.6)', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(-halfN + 1.5, TOOL_TOP_Y - 4), gV(-halfN + 1.5, headTop + 2.5)], stroke: 'rgba(255,255,255,.15)', lw: 1.2, minPx: 2.2 });
     pushBreakLine(ops, -halfN, W);
-    seatPoly = [ins.pts[0], gV(A2.x + tRim, A2.y + 0.25), gV(A2.x + 0.25, A2.y + tRim), gV(A1.x - 0.25, A1.y + tRim), gV(A1.x - tRim, A1.y + 0.25), ins.pts[3]];
-    for (var siN = 4; siN < ins.pts.length; siN++) seatPoly.push(ins.pts[siN]);
-    ops.push({ t: 'poly', pts: seatPoly, fill: 'steel3', stroke: '#0c1219', lw: 0.9 });
-    var uDirN = gV(0, 1);
-    var boltCN = gV(0, Hc.y + 13.2);
-    pushInsertClamp(ops, ins, Hc, uDirN, boltCN, holeR, holeR * 0.45);
+    seatPoly = gClipPoly(gScalePts(ins.pts, Hc, kRim), 0, 1, -yBot);
+    shimPoly = gClipPoly(gScalePts(ins.pts, Hc, kShim), 0, 1, -yBot);
   } else {
-    var SH_L = off, SH_R = off + W;                      // SER 2525M-16: 오프셋 0 (직선 생크)
-    var hx0 = Math.min(-8.8, SH_L - 8.8);                // 삼각 인서트 왼쪽 코너(A1.x=-8.25) 살짝 바깥 — |minX| ≤ 9
-    var hx1 = SH_R + 0.6;
-    var headTop = Math.max(LH, Hc.y + 10.5, 20);
-    pushHeadShank(ops, { hx0: hx0, hx1: hx1, yBot: yBot, headTop: headTop, chDX: 8.6, chDY: 11.4, shL: SH_L, shR: SH_R, hlBottom: 10 });
-    seatPoly = [ins.pts[0], gV(A2.x + tRim, A2.y + 0.25), gV(A2.x + 0.25, A2.y + tRim), gV(A1.x - 0.25, A1.y + tRim), gV(A1.x - tRim, A1.y + 0.25), ins.pts[3]];
-    for (var siR = 4; siR < ins.pts.length; siR++) seatPoly.push(ins.pts[siR]);
-    ops.push({ t: 'poly', pts: seatPoly, fill: 'steel3', stroke: '#0c1219', lw: 0.9 });
-    // 핑거 클램프는 인서트 구멍 → 오른쪽 위(헤드 안쪽) 볼트로 살짝 비스듬히
-    var uAng = 26 * Math.PI / 180;
-    var uDirR = gV(Math.sin(uAng), Math.cos(uAng));
-    var boltCR = gAdd(Hc, gMul(uDirR, 13.4));
-    pushInsertClamp(ops, ins, Hc, uDirR, boltCR, holeR, holeR * 0.45);
+    var SH_L = off, SH_R = off + W;                     // SER 2525M-16: 오프셋 0 (직선 25×25 생크 x=0..25)
+    var xJ = -8.08;                                     // 포켓 턱(-Z 쪽) 바깥선 — 인서트 왼쪽 코너(-8.25)보다 안쪽(불쑥 튀어나오지 않음)
+    var yJ1 = (Math.abs(xJ) - jawOut) / flankK - r;     // 왼쪽 옆면 턱 라인이 수직 턱과 만나는 높이
+    var p0 = gV(-rimX, yBot), p0R = gV(rimX, yBot);
+    var p1 = gV(xJ, yJ1), p2 = gV(xJ, 15.9);            // 인서트 왼쪽 코너(A1.y≈14.09)를 감싸는 짧은 수직 턱
+    var peak = gV(xJ - 0.10, 21.8);                     // 헤드 왼쪽 어깨 꼭지 — 인서트 왼쪽 코너(-8.25)보다는 안쪽
+    ops.push({ t: 'poly', pts: [p0, p1, p2, peak, gV(SH_L, headTop), gV(SH_R, headTop), gV(qX, qY), p0R], fill: 'steel', stroke: '#0c1219', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(-3.6, 6.2), gV(-7.3, 10.9)], stroke: 'rgba(255,255,255,.15)', lw: 1.1, minPx: 2.2 });         // 왼쪽 포켓 턱 하이라이트
+    ops.push({ t: 'line', pts: [gV(5.1, 6.9), gV(qX - 0.7, qY - 1.1)], stroke: 'rgba(255,255,255,.17)', lw: 1.1, minPx: 2.2 });   // 오른쪽 릴리프 하이라이트
+    ops.push({ t: 'line', pts: [gV(peak.x + 1.35, peak.y + 0.55), gV(SH_L - 0.65, 25.0)], stroke: 'rgba(255,255,255,.20)', lw: 1.1, minPx: 2.2 }); // 어깨 비스듬면 하이라이트
+    ops.push({ t: 'poly', pts: gRectPts(SH_L, headTop, SH_R, TOOL_TOP_Y), fill: 'body', stroke: '#0c1219', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(SH_L, headTop + 0.28), gV(SH_R, headTop + 0.28)], stroke: 'rgba(0,0,0,.6)', lw: 1.6 });
+    ops.push({ t: 'line', pts: [gV(SH_L + 1.5, TOOL_TOP_Y - 4), gV(SH_L + 1.5, headTop + 2.5)], stroke: 'rgba(255,255,255,.15)', lw: 1.2, minPx: 2.2 });
+    pushBreakLine(ops, SH_L, W);
+    seatPoly = gClipPoly(gClipPoly(gScalePts(ins.pts, Hc, kRim), 1, 0, -(xJ + 0.04)), 0, 1, -yBot);
+    shimPoly = gClipPoly(gClipPoly(gScalePts(ins.pts, Hc, kShim), 1, 0, -(xJ + 0.72)), 0, 1, -yBot);
   }
-  geom.info = { shape: 'thread', ins: ins, hole: Hc, noseR: ins.r, model: modelName || 'SER 2525M-16', lh: LH, lead: 90, sec: 30, off: (hand === 'N') ? 0 : off };
+  // 포켓 받침(어두운 강철 림) → 얇은 심(anvil, 회색 초경) → 인서트 → Torx 나사 1개
+  ops.push({ t: 'poly', pts: seatPoly, fill: '#262e3a', stroke: '#0a0e13', lw: 0.9 });
+  ops.push({ t: 'poly', pts: shimPoly, fill: '#66727f', stroke: '#10161d', lw: 0.8 });
+  ops.push({ t: 'poly', pts: ins.pts, fill: 'insert', stroke: '#141008', lw: 1.5 });
+  ops.push({ t: 'line', pts: ins.ridge, stroke: 'rgba(255,255,255,.42)', lw: 1.0, minPx: 2.4 });
+  pushTorxScrew(ops, Hc, 2.65);
+  geom.info = { shape: 'thread', ins: ins, hole: Hc, noseR: ins.r, model: modelName || 'SER 2525M-16', lh: LH, headTop: headTop, yBot: yBot, lead: 90, sec: 30, off: (hand === 'N') ? 0 : off };
 }
 
 // 드릴 (초경 트위스트 드릴 SD-8/SD-12): 가로 원통 생크 — 오른쪽(+Z, 심압대 쪽)에서 왼쪽(-Z, 척 쪽)으로 들어간다
