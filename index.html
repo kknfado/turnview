@@ -3273,7 +3273,7 @@ function pushFingerClamp(ops, Hc, boltC, holeR, armR) {
 }
 
 // =====================================================================
-// v3.11: 나사 인서트 회전 헬퍼 — 피벗 기준 deg(도) 회전한 사본
+// v3.12: 나사 인서트 회전 헬퍼 — 피벗 기준 deg(도) 회전한 사본
 //   · 외경 나사(RH/LH): <E> 묵직한 정삼각 인서트를 노즈 R 중심으로 -35° 회전 → 왼쪽 절삭날이 수직 헤드 벽과 5° 여유각
 //   · FL/FR(절삭날 끝) · toothTips(이빨 꼭짓점) · groovePts(칩브레이커 홈)도 함께 회전 · gShiftIns 지원
 // =====================================================================
@@ -3313,41 +3313,51 @@ function gMinMax(pts) {
 }
 
 // =====================================================================
-// v3.11: 16ER/22ER/16IR 실물 <E> 나사 인서트 — 묵직한 정삼각 몸통 + 코너마다 짧고 뭉툭한 비대칭 이빨 + 칩브레이커 홈
-//  - 실물 사진(photo-2f86b134 — 외경용 <E> / 내경용 <I,N>) 기준:
-//      몸통은 꽉 찬 정삼각(꼭짓점 = 날끝, IC 원 위), 변은 거의 곧게 두고
-//      각 꼭짓점 옆에만 [한쪽 변의 작은 계단(shoulder, 바깥으로 0.42mm) + 반대쪽 변의 짧은 언더컷 노치(안쪽 0.62mm)] 를 넣어
-//      '짧고 뭉툭한 비대칭 코너 이빨'을 만든다 (이빨 전체 길이 ≈ 3.9mm·IC 9.525 기준 — v3.10 바람개비의 긴 V 노치 1.45mm·날면 3.2mm 폐기).
-//  - <E>(외경용) 는 이 함수가 만드는 방향(chir +1) — <I,N>(내경용) 은 mirrorInsY 로 뒤집혀 이빨·칩브레이커 홈 방향이 거울처럼 반대.
-//  - 절삭 코너(P)는 노즈 R 호(T1→T2) 그대로, 왼쪽 절삭날(A1↔T1)은 곧은 날선 유지
-//      → -35° 회전 시 왼쪽 절삭날 5° 여유각 · bounds.minY = 0 · 꼭짓점이 IC 원 위(돌출 없음 = Q-세터 X·Z 돌출 유지).
-//  - groovePts: 외곽을 중심 쪽으로 2×0.85mm 줄인 닮은꼴(코너 이빨 방향 그대로) → 중앙 구멍 둘레 칩브레이커 홈선.
-//  - ins.FL·FR: 절삭날 끝(왼쪽 = A1 뒤 계단 밑점, 오른쪽 = P 뒤 계단 밑점) · ins.toothTips: 꼭짓점 3개 [P, A2, A1]
+// v3.12: 16ER/22ER/16IR 실물 <E> 나사 인서트 — 정삼각 몸통 + 코너마다 비대칭 60° V 나사산 이빨(몸통 밖 돌출 · 기울기)
+//  - 실물 사진(photo-2f86b134 — 외경용 <E> / 내경용 <I,N>) 픽셀 대조, v3.12 에서 tipOut=0 으로 죽어 있던 이빨을 되살림:
+//      몸통 변은 곧게(정삼각 변 위) 두고, 코너마다
+//        ① 들어오는 변(incoming): 변 위 어깨(sIn)에서 안쪽으로 파이는 V 노치(바닥 nLen·깊이 nDepth)
+//        ② 이빨 끝(T): 반지름 rTip(실물 비율 0.86·IC), 꼭짓점 이등분선에서 tilt(−5°) 만큼 들어오는 변 쪽으로 눕는다
+//        ③ 나가는 변(outgoing): 이빨 끝에서 완만한 경사(oM)로 내려와 변 위 어깨(sOut)에서 변과 만난다
+//      → 이빨 끝은 몸통 어깨선(코너 절단선 iA–oA) 밖으로 tipOut 만큼 뚜렷이 튀어나온 톱니(꼭짓점 각 ≈ 60°대)가 된다.
+//  - <E>(외경용) 는 이 함수 방향(chir +1, 이빨 끝 −5° 기울기) — <I,N>(내경용) 은 mirrorInsY 로 뒤집혀 이빨·칩브레이커 홈 방향이 거울처럼 반대(끝이 +5° 로 기운다).
+//  - 절삭 코너(P): 노즈 R 호(T1→T2) 그대로 (0,0) 접함 · 왼쪽 절삭날(A1 이빨 어깨 ↔ P 노치 어깨)은 곧게 유지하고 P 쪽에도 같은 노치를 둔다 → bounds.minY = 0.
+//  - groovePts: 외곽을 중심 O 쪽으로 2·gd 만큼 줄인 닮은꼴(코너 이빨 방향 그대로) → 중앙 구멍 둘레 칩브레이커 홈선.
+//  - ins.FL·FR: 절삭날 끝(FL = A1 이빨 경사 끝, FR = P 이빨 경사 끝) · ins.toothTips: 이빨 끝 3개 [P(노즈 호 = IC 원 위), T(A2), T(A1)]
 // =====================================================================
 function gThreadInsSolid(ins, ic) {
   var k = ic / 9.525;                                        // 16ER(IC 9.525) 기준 비율 — 22ER ×1.333 · 16IR 표시(80%) ×0.8
   var L = (ins.L !== undefined) ? ins.L : ic * Math.tan(Math.PI / 3);
-  var smoothPts = ins.pts.slice();                           // 매끈한 정삼각(둥근 절삭 코너) — 포켓 림·심(anvil) 밑그림
+  var smoothPts = ins.pts.slice();                           // 매끈한 정삼각(둥근 절삭 코너) — 포켓 림·심(anvil) 밑그림 (v3.11 그대로)
   var O = gV((ins.A1.x + ins.A2.x + ins.P.x) / 3, (ins.A1.y + ins.A2.y + ins.P.y) / 3);
-  // 코너 이빨(실물 비율): 짧고 뭉툭한 비대칭 이빨 — outgoing 변 쪽 계단(shoulder) + incoming 변 쪽 언더컷 노치
-  var shLen = 1.55 * k, shFlat = 0.60 * k, shOut = 0.42 * k;  // 계단 시작(꼭짓점에서) · 계단 평탄 길이 · 바깥 돌출
-  var nLen = 1.00 * k, nWide = 0.75 * k, nDepth = 0.62 * k;   // 노치 바닥(꼭짓점에서) · 노치 폭 · 안쪽 깊이
-  var V = [ins.P, ins.A2, ins.A1];                            // CCW: P(절삭 코너) → A2 → A1
-  var u = [ins.d2, gV(-1, 0), gNorm(gSub(ins.P, ins.A1))];    // 변 k: V[k] → V[k+1] 방향
-  var nout = [];                                              // 변 k 바깥쪽 법선 (u 를 -90°)
+  var V = [ins.P, ins.A2, ins.A1];                           // CCW: P(절삭 코너) → A2 → A1
+  var u = [ins.d2, gV(-1, 0), gNorm(gSub(ins.P, ins.A1))];   // 변 k: V[k] → V[k+1] 방향 (u[1] = A2→A1, u[2] = A1→P)
+  var nout = [];                                             // 변 k 바깥쪽 법선 (u 를 -90°)
   for (var kk = 0; kk < 3; kk++) nout.push(gV(u[kk].y, -u[kk].x));
   function onE(kk, s, d) { return gAdd(gAdd(V[kk], gMul(u[kk], s)), gMul(nout[kk], d || 0)); }
+  // v3.12 이빨 치수 (모두 ic 비율 — 실물 사진 실측 비율)
+  var sIn = 0.52 * ic;                                       // 들어오는 변: 노치가 시작되는 어깨까지(꼭짓점에서)
+  var nLen = 0.34 * ic;                                      // 노치 바닥까지(꼭짓점에서)
+  var nDepth = 0.07 * ic;                                    // 노치 안쪽 깊이
+  var rTip = 0.86 * ic;                                      // 이빨 끝 반지름 (O 기준 — 실물 0.82~0.87)
+  var tilt = -5 * Math.PI / 180;                             // 이빨 끝 기울기 (<E> = 들어오는 변 쪽 5° — 실물 4~6°)
+  var sOutM = 0.30 * ic, wOutM = 0.025 * ic;                 // 나가는 변 경사 중간점(안쪽 0.025)
+  var sOut = 0.50 * ic;                                      // 나가는 변: 경사가 변 위로 만나는 어깨
+  function tipPt(kk) {
+    var eb = gNorm(gSub(V[kk], O)), ey = gV(-eb.y, eb.x);    // eb = 꼭짓점 이등분선, ey = +φ(CCW = 나가는 변 쪽)
+    return gAdd(O, gMul(gAdd(gMul(eb, Math.cos(tilt)), gMul(ey, Math.sin(tilt))), rTip));
+  }
+  function toothPts(kk) {                                    // [iA, iN, T, oM, oA] — 들어오는 변 → 이빨 → 나가는 변 (CCW)
+    var eIn = (kk + 2) % 3, eOut = kk;
+    return [onE(eIn, L - sIn, 0), onE(eIn, L - nLen, -nDepth), tipPt(kk), onE(eOut, sOutM, -wOutM), onE(eOut, sOut, 0)];
+  }
+  var tA2 = tipPt(1), tA1 = tipPt(2);
   var pts = [];
-  // ① 변 0 (P → A2): 절삭 코너 노즈 R 호 → T2 → P 뒤 계단(pS1·pS2) → A2 앞 노치 → A2 꼭짓점(이빨)
-  //    P 뒤 계단은 노즈 R 가 커져도 절삭점(y=0) 아래로 내려가지 않게 거리를 벌린다 (−0.638r + 0.423·shLen − 0.906·shOut ≥ 0)
-  var shLenP = Math.max(shLen, 1.52 * ins.r + 2.15 * shOut + 0.12);
-  var pS1 = onE(0, shLenP, shOut), pS2 = onE(0, shLenP + shFlat, 0);
-  pts.push(pS1, pS2, onE(0, L - nLen - nWide, 0), onE(0, L - nLen, -nDepth), V[1]);
-  // ② 변 1 (A2 → A1): A2 뒤 계단 → A1 앞 노치 → A1 꼭짓점(이빨)
-  pts.push(onE(1, shLen, shOut), onE(1, shLen + shFlat, 0), onE(1, L - nLen - nWide, 0), onE(1, L - nLen, -nDepth), V[2]);
-  // ③ 변 2 (A1 → P) — 왼쪽 절삭날: A1 뒤 계단만 두고 날변은 곧게 (5° 여유각 유지) → T1 → 노즈 R 호 → T2
-  var a1S1 = onE(2, shLen, shOut), a1S2 = onE(2, shLen + shFlat, 0);
-  pts.push(a1S1, a1S2, ins.T1);
+  // 절삭 코너 P(0) 나가는 변 이빨 경사 → (변 0) → A2 이빨 → (변 1) → A1 이빨 → (변 2: 왼쪽 절삭날) → P 노치 → T1 → 노즈 R 호 → T2
+  pts.push(onE(0, sOutM, -wOutM), onE(0, sOut, 0));
+  Array.prototype.push.apply(pts, toothPts(1));
+  Array.prototype.push.apply(pts, toothPts(2));
+  pts.push(onE(2, L - sIn, 0), onE(2, L - nLen, -nDepth), ins.T1);
   var steps = 12, span = Math.PI - 60 * Math.PI / 180;
   var a1 = Math.atan2(ins.T1.y - ins.C.y, ins.T1.x - ins.C.x);
   for (var j = 1; j < steps; j++) {
@@ -3358,16 +3368,21 @@ function gThreadInsSolid(ins, ic) {
   // 칩브레이커 홈 — 외곽을 중심 O 쪽으로 2·gd 만큼 줄인 닮은꼴(코너 이빨 방향 그대로 → <E>/<I,N> 거울 반대 유지)
   var gd = 0.85 * k, gs = 1 - 2 * gd / ic;
   var groovePts = gScalePts(pts, O, gs);
+  // 이빨 돌출량: 몸통 어깨선(이웃 두 어깨 iA–oA 를 잇는 직선 = 코너 절단선) 밖으로 이빨 끝이 튀어나온 거리(mm)
+  var iAp = onE(1, L - sIn, 0), oAp = onE(2, sOut, 0);
+  var chv = gSub(oAp, iAp), chL = gLen(chv) || 1e-9;
+  var tipOut = Math.abs((tA1.x - iAp.x) * chv.y - (tA1.y - iAp.y) * chv.x) / chL;
   ins.pts = pts; ins.smoothPts = smoothPts; ins.groovePts = groovePts;
-  ins.FL = a1S2; ins.FR = pS2; ins.toothTips = V;
+  ins.FL = oAp; ins.FR = onE(0, sOut, 0); ins.toothTips = [ins.P, tA2, tA1];
   ins.laydown = true; ins.insKind = 'E'; ins.chir = 1;
-  ins.notchDepth = nDepth; ins.notchWide = nWide; ins.notchLen = nLen;
-  ins.toothFlank = shLen + shFlat; ins.shoulderLen = shLen; ins.shoulderFlat = shFlat; ins.shoulderOut = shOut;
-  ins.toothSpan = shLen + shFlat + nLen + nWide; ins.tipOut = 0; ins.grooveInset = gd; ins.grooveScale = gs;
+  ins.notchLen = nLen; ins.notchDepth = nDepth; ins.notchWide = sIn - nLen;
+  ins.shoulderIn = sIn; ins.shoulderOut = sOut; ins.shoulderMid = sOutM; ins.slopeInset = wOutM;
+  ins.toothSpan = sIn + sOut; ins.tipOut = tipOut; ins.tipRad = rTip; ins.tipRatio = rTip / ic; ins.tipTiltDeg = -5;
+  ins.grooveInset = gd; ins.grooveScale = gs; ins.toothFlank = sOut;
   return pts;
 }
 
-// 나사 (외경 나사 홀더 SER 2525M-16 — v3.11 실물 <E> 묵직한 정삼각 인서트 + 큰 중앙 구멍 + 짧고 굵은 클램프)
+// 나사 (외경 나사 홀더 SER 2525M-16 — v3.12 실물 <E> 묵직한 정삼각 인서트 + 큰 중앙 구멍 + 짧고 굵은 클램프)
 //  - 16ER <E> 인서트(gThreadInsSolid): 묵직한 정삼각 + 코너마다 짧은 비대칭 이빨 + 칩브레이커 홈 + 큰 중앙 구멍(베벨 링).
 //    노즈 R 중심으로 -35° 회전 → 왼쪽 절삭날이 수직 헤드 벽과 5° 여유각(릴리프),
 //    절삭점 (0,0) 이 -Z(왼쪽, 헤드 벽 xWall=1.9 보다 1.9mm 앞) · -X(아래, 헤드 바닥 yBot=4.4 보다 4.4mm 아래) 로 확실히 돌출 → Q-세터 X·Z 터치 가능.
@@ -3463,7 +3478,7 @@ function pushHeavyTopClamp(ops, Hc, boltC, holeR, armR, bossR) {
   ops.push({ t: 'poly', pts: gTorxPts(boltC.x, boltC.y, bossR * 0.50, bossR * 0.26, 90), fill: '#070b10', stroke: '#04070a', lw: 0.5, minPx: 2.4 });
 }
 
-// 대형 피치 외경 나사 홀더 TER 2525M-22 (22ER 60° · 탑클램프 · 헤비듀티 — v3.11 22ER <E> 묵직한 정삼각 인서트 + 큰 중앙 구멍 + 짧고 굵은 클램프)
+// 대형 피치 외경 나사 홀더 TER 2525M-22 (22ER 60° · 탑클램프 · 헤비듀티 — v3.12 22ER <E> 묵직한 정삼각 인서트 + 큰 중앙 구멍 + 짧고 굵은 클램프)
 //  - 22ER <E> 인서트(gThreadInsSolid) 를 노즈 R 중심으로 -35° 회전 → 왼쪽 절삭날이 벽과 5° 여유각 · 22ER(IC 12.7) 포켓 안에 비스듬히.
 //  - 같은 포켓 구조에서 헤드 블록·탑클램프를 SER 보다 더 두툼하고 묵직하게, X 돌출(yBot 6.4)·Z 돌출(벽 xWall 2.3)도 더 크게.
 function buildThreadHeavyGeom(geom, cfg, modelName, hand) {
