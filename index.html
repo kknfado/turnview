@@ -3273,9 +3273,9 @@ function pushFingerClamp(ops, Hc, boltC, holeR, armR) {
 }
 
 // =====================================================================
-// v3.10: 나사 인서트 회전 헬퍼 — 피벗 기준 deg(도) 회전한 사본
-//   · 외경 나사(RH/LH): 3날 이빨 레이다운 인서트를 노즈 R 중심으로 -50° 회전 → 왼쪽 절삭날이 수직 헤드 벽과 5° 여유각
-//   · FL/FR(날이빨 옆면 끝) · ridgePts(중앙 칩브레이커 삼각)도 함께 회전 · minY 보정(gShiftIns) 지원
+// v3.11: 나사 인서트 회전 헬퍼 — 피벗 기준 deg(도) 회전한 사본
+//   · 외경 나사(RH/LH): <E> 묵직한 정삼각 인서트를 노즈 R 중심으로 -35° 회전 → 왼쪽 절삭날이 수직 헤드 벽과 5° 여유각
+//   · FL/FR(절삭날 끝) · toothTips(이빨 꼭짓점) · groovePts(칩브레이커 홈)도 함께 회전 · gShiftIns 지원
 // =====================================================================
 function gRotPt(p, O, rad) {
   var c = Math.cos(rad), s = Math.sin(rad), dx = p.x - O.x, dy = p.y - O.y;
@@ -3288,7 +3288,7 @@ function gRotateIns(ins, pivot, deg) {
   if (ins.smoothPts) o.smoothPts = ins.smoothPts.map(function (p) { return gRotPt(p, pivot, rad); });
   var keys = ['P', 'C', 'A1', 'A2', 'T1', 'T2', 'd1', 'd2', 'F', 'FL', 'FR'];
   for (var ki = 0; ki < keys.length; ki++) { var kk = keys[ki]; if (ins[kk]) o[kk] = gRotPt(ins[kk], pivot, rad); }
-  if (ins.ridgePts) o.ridgePts = ins.ridgePts.map(function (p) { return gRotPt(p, pivot, rad); });
+  if (ins.groovePts) o.groovePts = ins.groovePts.map(function (p) { return gRotPt(p, pivot, rad); });
   if (ins.toothTips) o.toothTips = ins.toothTips.map(function (p) { return gRotPt(p, pivot, rad); });
   o.rotDeg = deg;
   return o;
@@ -3299,7 +3299,7 @@ function gShiftIns(ins, dx, dy) {
   o.pts = ins.pts.map(function (p) { return gV(p.x + dx, p.y + dy); });
   if (ins.smoothPts) o.smoothPts = ins.smoothPts.map(function (p) { return gV(p.x + dx, p.y + dy); });
   for (var ki = 0; ki < keys.length; ki++) { var kk = keys[ki]; if (ins[kk]) o[kk] = gV(ins[kk].x + dx, ins[kk].y + dy); }
-  if (ins.ridgePts) o.ridgePts = ins.ridgePts.map(function (p) { return gV(p.x + dx, p.y + dy); });
+  if (ins.groovePts) o.groovePts = ins.groovePts.map(function (p) { return gV(p.x + dx, p.y + dy); });
   if (ins.toothTips) o.toothTips = ins.toothTips.map(function (p) { return gV(p.x + dx, p.y + dy); });
   return o;
 }
@@ -3313,36 +3313,41 @@ function gMinMax(pts) {
 }
 
 // =====================================================================
-// v3.10: 16ER/16IR 레이다운 나사 인서트 실루엣 — 3개 꼭짓점마다 V자 나사산 날이빨(노치·돌출 톱니) + 중앙 둥근 구멍
-//  - 공식 도면 A부(16ER/22ER) · 실물 사진(photo-4974…, 8fa3…) 기준: 매끈한 정삼각이 아니라
-//    꼭짓점 3개가 모두 60° V 날이빨로 돌출하고, 이빨 양옆에 V자 노치가 파인 3날 이빨 실루엣 + 살짝 들어간 몸통 변.
-//  - buildInsertOutline(60, ic, noseR, 90, true) 정삼각(P·A2·A1)을 밑그림으로 변마다
-//      [날이빨 옆면 3.0mm → V 노치(깊이 1.25mm) → 몸통 변(0.45mm 들어감)] 을 대칭으로 넣는다.
-//  - 절삭 코너(꼭짓점 0 = P)는 기존 노즈 R 호(T1→T2) 그대로 → -35° 회전 시 왼쪽 절삭날 5° 여유각 유지 · bounds.minY = 0.
-//  - ins.FL·FR: 절삭 코너 좌·우 날이빨 옆면 끝(3.0mm) · ins.ridgePts: 중앙 구멍 둘레 칩브레이커 삼각(6각) · ins.toothTips: 이빨 꼭짓점 3개
+// v3.11: 16ER/22ER/16IR 실물 <E> 나사 인서트 — 묵직한 정삼각 몸통 + 코너마다 짧고 뭉툭한 비대칭 이빨 + 칩브레이커 홈
+//  - 실물 사진(photo-2f86b134 — 외경용 <E> / 내경용 <I,N>) 기준:
+//      몸통은 꽉 찬 정삼각(꼭짓점 = 날끝, IC 원 위), 변은 거의 곧게 두고
+//      각 꼭짓점 옆에만 [한쪽 변의 작은 계단(shoulder, 바깥으로 0.42mm) + 반대쪽 변의 짧은 언더컷 노치(안쪽 0.62mm)] 를 넣어
+//      '짧고 뭉툭한 비대칭 코너 이빨'을 만든다 (이빨 전체 길이 ≈ 3.9mm·IC 9.525 기준 — v3.10 바람개비의 긴 V 노치 1.45mm·날면 3.2mm 폐기).
+//  - <E>(외경용) 는 이 함수가 만드는 방향(chir +1) — <I,N>(내경용) 은 mirrorInsY 로 뒤집혀 이빨·칩브레이커 홈 방향이 거울처럼 반대.
+//  - 절삭 코너(P)는 노즈 R 호(T1→T2) 그대로, 왼쪽 절삭날(A1↔T1)은 곧은 날선 유지
+//      → -35° 회전 시 왼쪽 절삭날 5° 여유각 · bounds.minY = 0 · 꼭짓점이 IC 원 위(돌출 없음 = Q-세터 X·Z 돌출 유지).
+//  - groovePts: 외곽을 중심 쪽으로 2×0.85mm 줄인 닮은꼴(코너 이빨 방향 그대로) → 중앙 구멍 둘레 칩브레이커 홈선.
+//  - ins.FL·FR: 절삭날 끝(왼쪽 = A1 뒤 계단 밑점, 오른쪽 = P 뒤 계단 밑점) · ins.toothTips: 꼭짓점 3개 [P, A2, A1]
 // =====================================================================
-function gThreadInsLaydown(ins, ic) {
-  var r = ins.r, L = (ins.L !== undefined) ? ins.L : ic * Math.tan(Math.PI / 3);
+function gThreadInsSolid(ins, ic) {
+  var k = ic / 9.525;                                        // 16ER(IC 9.525) 기준 비율 — 22ER ×1.333 · 16IR 표시(80%) ×0.8
+  var L = (ins.L !== undefined) ? ins.L : ic * Math.tan(Math.PI / 3);
   var smoothPts = ins.pts.slice();                           // 매끈한 정삼각(둥근 절삭 코너) — 포켓 림·심(anvil) 밑그림
-  var fLong = Math.min(3.2, L * 0.20), fShort = Math.min(2.6, L * 0.16);      // 이빨 긴 날면(3.2) · 짧은 날면(2.6)
-  var nDepth = Math.min(1.45, L * 0.09), bodyIn = Math.min(0.5, L * 0.032);   // V 노치 깊이 · 몸통 변 들어감
-  // 변 k: 꼭짓점 V[k] → V[(k+1)%3] (반시계: P(아래 -90°) → A2(30°) → A1(150°))
-  //  한 변: [꼭짓점 k] → 긴 날면 3.2 → 몸통 변(0.5 들어감) → V 노치(깊이 1.45) → 짧은 날면 2.6 → [꼭짓점 k+1]
-  var V = [ins.P, ins.A2, ins.A1];
-  var u = [ins.d2, gV(-1, 0), gNorm(gSub(ins.P, ins.A1))];    // 변 방향 (P→A2, A2→A1, A1→P)
-  var inw = [];
-  for (var k = 0; k < 3; k++) inw.push(gV(-u[k].y, u[k].x));  // 안쪽 법선 (u 를 +90°)
-  function at(k, s, d) { return gAdd(gAdd(V[k], gMul(u[k], s)), gMul(inw[k], d)); }
-  var sA = Math.max(fLong, 1.732 * r + 0.3), sB = sA + Math.min(1.1, L * 0.065);
-  var sC = L - sB, sD = L - (fShort + Math.min(1.0, L * 0.06)), sE = L - fShort;
-  var pts = [], fr = null, fl = null;
-  for (var k2 = 0; k2 < 3; k2++) {
-    pts.push(at(k2, sA, 0), at(k2, sB, bodyIn), at(k2, sC, bodyIn), at(k2, sD, nDepth), at(k2, sE, 0));
-    if (k2 === 0) fr = at(0, sA, 0);                          // 오른쪽 절삭날(긴 날이빨 옆면) 끝
-    if (k2 === 2) fl = at(2, sE, 0);                          // 왼쪽 절삭날(짧은 날이빨 옆면) 끝 (P 2.6mm 위)
-    if (k2 < 2) pts.push(V[k2 + 1]);                          // 다음 꼭짓점 날이빨 끝 (A2, A1)
-  }
-  pts.push(ins.T1);                                           // 절삭 코너 노즈 R 호 (T1 → 맨 아래 → T2)
+  var O = gV((ins.A1.x + ins.A2.x + ins.P.x) / 3, (ins.A1.y + ins.A2.y + ins.P.y) / 3);
+  // 코너 이빨(실물 비율): 짧고 뭉툭한 비대칭 이빨 — outgoing 변 쪽 계단(shoulder) + incoming 변 쪽 언더컷 노치
+  var shLen = 1.55 * k, shFlat = 0.60 * k, shOut = 0.42 * k;  // 계단 시작(꼭짓점에서) · 계단 평탄 길이 · 바깥 돌출
+  var nLen = 1.00 * k, nWide = 0.75 * k, nDepth = 0.62 * k;   // 노치 바닥(꼭짓점에서) · 노치 폭 · 안쪽 깊이
+  var V = [ins.P, ins.A2, ins.A1];                            // CCW: P(절삭 코너) → A2 → A1
+  var u = [ins.d2, gV(-1, 0), gNorm(gSub(ins.P, ins.A1))];    // 변 k: V[k] → V[k+1] 방향
+  var nout = [];                                              // 변 k 바깥쪽 법선 (u 를 -90°)
+  for (var kk = 0; kk < 3; kk++) nout.push(gV(u[kk].y, -u[kk].x));
+  function onE(kk, s, d) { return gAdd(gAdd(V[kk], gMul(u[kk], s)), gMul(nout[kk], d || 0)); }
+  var pts = [];
+  // ① 변 0 (P → A2): 절삭 코너 노즈 R 호 → T2 → P 뒤 계단(pS1·pS2) → A2 앞 노치 → A2 꼭짓점(이빨)
+  //    P 뒤 계단은 노즈 R 가 커져도 절삭점(y=0) 아래로 내려가지 않게 거리를 벌린다 (−0.638r + 0.423·shLen − 0.906·shOut ≥ 0)
+  var shLenP = Math.max(shLen, 1.52 * ins.r + 2.15 * shOut + 0.12);
+  var pS1 = onE(0, shLenP, shOut), pS2 = onE(0, shLenP + shFlat, 0);
+  pts.push(pS1, pS2, onE(0, L - nLen - nWide, 0), onE(0, L - nLen, -nDepth), V[1]);
+  // ② 변 1 (A2 → A1): A2 뒤 계단 → A1 앞 노치 → A1 꼭짓점(이빨)
+  pts.push(onE(1, shLen, shOut), onE(1, shLen + shFlat, 0), onE(1, L - nLen - nWide, 0), onE(1, L - nLen, -nDepth), V[2]);
+  // ③ 변 2 (A1 → P) — 왼쪽 절삭날: A1 뒤 계단만 두고 날변은 곧게 (5° 여유각 유지) → T1 → 노즈 R 호 → T2
+  var a1S1 = onE(2, shLen, shOut), a1S2 = onE(2, shLen + shFlat, 0);
+  pts.push(a1S1, a1S2, ins.T1);
   var steps = 12, span = Math.PI - 60 * Math.PI / 180;
   var a1 = Math.atan2(ins.T1.y - ins.C.y, ins.T1.x - ins.C.x);
   for (var j = 1; j < steps; j++) {
@@ -3350,26 +3355,23 @@ function gThreadInsLaydown(ins, ic) {
     pts.push(gAdd(ins.C, gMul(gV(Math.cos(a2), Math.sin(a2)), ins.r)));
   }
   pts.push(ins.T2);
-  // 중앙 구멍 둘레 칩브레이커 삼각(둥근 6각) — 이빨 방향 0.62R · 변 가운데 0.45R
-  var O = gV((ins.A1.x + ins.A2.x + ins.P.x) / 3, (ins.A1.y + ins.A2.y + ins.P.y) / 3);
-  var Rc = gLen(gSub(ins.P, O)), phi0 = Math.atan2(ins.P.y - O.y, ins.P.x - O.x);
-  var ridge = [];
-  for (var q = 0; q < 3; q++) {
-    var pA = phi0 + q * 2 * Math.PI / 3, pB = pA + Math.PI / 3;
-    ridge.push(gV(O.x + Math.cos(pA) * Rc * 0.62, O.y + Math.sin(pA) * Rc * 0.62));
-    ridge.push(gV(O.x + Math.cos(pB) * Rc * 0.45, O.y + Math.sin(pB) * Rc * 0.45));
-  }
-  ins.pts = pts; ins.smoothPts = smoothPts; ins.FL = fl; ins.FR = fr; ins.ridgePts = ridge; ins.toothTips = V;
-  ins.laydown = true; ins.skewDeg = 0; ins.toothFlank = fLong; ins.notchLen = fShort; ins.notchWide = Math.min(1.0, L * 0.06); ins.notchDepth = nDepth; ins.bodyIn = bodyIn;
+  // 칩브레이커 홈 — 외곽을 중심 O 쪽으로 2·gd 만큼 줄인 닮은꼴(코너 이빨 방향 그대로 → <E>/<I,N> 거울 반대 유지)
+  var gd = 0.85 * k, gs = 1 - 2 * gd / ic;
+  var groovePts = gScalePts(pts, O, gs);
+  ins.pts = pts; ins.smoothPts = smoothPts; ins.groovePts = groovePts;
+  ins.FL = a1S2; ins.FR = pS2; ins.toothTips = V;
+  ins.laydown = true; ins.insKind = 'E'; ins.chir = 1;
+  ins.notchDepth = nDepth; ins.notchWide = nWide; ins.notchLen = nLen;
+  ins.toothFlank = shLen + shFlat; ins.shoulderLen = shLen; ins.shoulderFlat = shFlat; ins.shoulderOut = shOut;
+  ins.toothSpan = shLen + shFlat + nLen + nWide; ins.tipOut = 0; ins.grooveInset = gd; ins.grooveScale = gs;
   return pts;
 }
 
-// 나사 (외경 나사 홀더 SER 2525M-16 — v3.10 공식 도면·실물 기준 재제작: 16ER 3날 이빨 레이다운 인서트 + 짧고 굵은 클램프)
-//  - 16ER 60° 인서트: 꼭짓점마다 V자 나사산 날이빨 + V 노치 + 중앙 둥근 구멍(gThreadInsLaydown).
-//    기울어진 이빨 중심선을 노즈 R 중심으로 -50° 회전 → 왼쪽 절삭날이 수직 헤드 벽과 5° 여유각(릴리프),
+// 나사 (외경 나사 홀더 SER 2525M-16 — v3.11 실물 <E> 묵직한 정삼각 인서트 + 큰 중앙 구멍 + 짧고 굵은 클램프)
+//  - 16ER <E> 인서트(gThreadInsSolid): 묵직한 정삼각 + 코너마다 짧은 비대칭 이빨 + 칩브레이커 홈 + 큰 중앙 구멍(베벨 링).
+//    노즈 R 중심으로 -35° 회전 → 왼쪽 절삭날이 수직 헤드 벽과 5° 여유각(릴리프),
 //    절삭점 (0,0) 이 -Z(왼쪽, 헤드 벽 xWall=1.9 보다 1.9mm 앞) · -X(아래, 헤드 바닥 yBot=4.4 보다 4.4mm 아래) 로 확실히 돌출 → Q-세터 X·Z 터치 가능.
-//  - 헤드 블록은 인서트 오른쪽·위쪽·뒤쪽을 두툼하게 감싸는 해머형 블록(45° 챔퍼 + 수직 왼쪽 벽, 아래 오른쪽 모서리 챔퍼).
-//  - 클램프: 팁을 가로지르는 긴 막대가 아니라, 인서트 구멍에서 오른쪽 위 헤드로 짧고 굵게 비스듬히 물어 주는 레버 + Torx 버튼 볼트 1개.
+//  - 헤드 블록·생크·챔퍼·짧은 클램프·볼트 배치는 v3.10 그대로.
 function buildThreadGeom(geom, cfg, modelName, hand) {
   var hm = HOLDER_MODELS[modelName] || HOLDER_MODELS['SER 2525M-16'] || null;
   var off = (hm && hm.off !== undefined) ? hm.off : 0;
@@ -3377,10 +3379,10 @@ function buildThreadGeom(geom, cfg, modelName, hand) {
   var ic = (hm && hm.ic) ? hm.ic : 9.525;
   var ins = buildInsertOutline(60, ic, cfg.noseR, 90, true);
   ins.shape = 'thread';
-  ins.pts = gThreadInsLaydown(ins, ic);                 // v3.10: 16ER 3날 이빨 레이다운 인서트
+  ins.pts = gThreadInsSolid(ins, ic);                   // v3.11: 16ER <E> 묵직한 정삼각 + 짧은 코너 이빨
   var ops = geom.ops;
   var W = TOOL_SHANK_W, yBot = 4.4, tRim = 1.5, tShim = 0.9, stepB = 1.2, cT = 1.8, cB = 3.8;
-  var xWall = 1.9, headTop = Math.max(LH, 25.5), holeR = 2.55, armR = 2.0, boltR = 2.85;
+  var xWall = 1.9, headTop = Math.max(LH, 25.5), holeR = ic * 0.345, armR = 2.0, boltR = 2.85;   // v3.11: 중앙 구멍 반지름 = IC 34.5% (3.29mm — 실물 구멍/폭 ≈ 40%)
   var rotDeg = -35;
   var Hc0 = gV(0, (ins.A1.y + ins.A2.y + ins.P.y) / 3);
   var rad = rotDeg * Math.PI / 180;
@@ -3404,7 +3406,7 @@ function buildThreadGeom(geom, cfg, modelName, hand) {
     yWall = Math.min(yWall, headTop - 4.6);
     xTopL = xWall + (headTop - yWall);                  // 왼쪽 위 45° 챔퍼 (벽 위끝 → 헤드 윗면)
     SH_L = xTopL; SH_R = SH_L + W; HXR = SH_R + stepB;  // 생크 25×25, 헤드 오른쪽 1.2mm 두툼
-    boltC = gV(Hc.x + 6.4, Hc.y + 7.3);                 // v3.10: 인서트 구멍에서 오른쪽 위(짧고 굵은 클램프) — 헤드 강철면 위
+    boltC = gV(Hc.x + 6.4, Hc.y + 7.3);                 // v3.10 그대로: 인서트 구멍에서 오른쪽 위(짧고 굵은 클램프) — 헤드 강철면 위
     headPts = [gV(xWall, yBot), gV(HXR - cB, yBot), gV(HXR, yBot + cB), gV(HXR, headTop - cT), gV(HXR - cT, headTop), gV(xTopL, headTop), gV(xWall, yWall)];
   }
   // ---------- 1) 헤드 블록(두툼한 해머형 강철 블록) ----------
@@ -3424,13 +3426,14 @@ function buildThreadGeom(geom, cfg, modelName, hand) {
   ops.push({ t: 'line', pts: [gV(shL, headTop + 0.28), gV(shR, headTop + 0.28)], stroke: 'rgba(0,0,0,.6)', lw: 1.6 });
   ops.push({ t: 'line', pts: [gV(shL + 1.5, TOOL_TOP_Y - 4), gV(shL + 1.5, headTop + 2.5)], stroke: 'rgba(255,255,255,.15)', lw: 1.2, minPx: 2.2 });
   pushBreakLine(ops, shL, W);
-  // ---------- 3) 포켓 받침(어두운 강철 림) → 심(anvil, 회색 초경) → 16ER 3날 이빨 인서트 → 능선 → 절삭날 하이라이트 ----------
+  // ---------- 3) 포켓 받침(어두운 강철 림) → 심(anvil, 회색 초경) → 16ER <E> 인서트 → 칩브레이커 홈 → 절삭날 하이라이트 ----------
   ops.push({ t: 'poly', pts: seatPoly, fill: '#262e3a', stroke: '#0a0e13', lw: 0.9 });
   ops.push({ t: 'poly', pts: shimPoly, fill: '#66727f', stroke: '#10161d', lw: 0.8 });
   ops.push({ t: 'poly', pts: ins.pts, fill: 'insert', stroke: '#141008', lw: 1.5 });
-  ops.push({ t: 'poly', pts: ins.ridgePts, fill: 'rgba(0,0,0,.10)', stroke: 'rgba(255,255,255,.30)', lw: 0.9, minPx: 2.2 });                     // 중앙 칩브레이커 삼각(구멍 둘레)
-  ops.push({ t: 'line', pts: [ins.T1, ins.FL], stroke: 'rgba(255,255,255,.45)', lw: 1.0, minPx: 2.4 });                                        // 왼쪽 절삭날(날이빨 옆면) 하이라이트
-  ops.push({ t: 'line', pts: [ins.T2, ins.FR], stroke: 'rgba(255,255,255,.40)', lw: 1.0, minPx: 2.4 });                                        // 오른쪽 날 하이라이트
+  ops.push({ t: 'poly', pts: ins.groovePts, fill: 'rgba(255,255,255,.08)', stroke: null });                                    // 칩브레이커 안쪽 평탄면(살짝 밝게)
+  ops.push({ t: 'line', pts: ins.groovePts.concat([ins.groovePts[0]]), stroke: 'rgba(74,50,6,.55)', lw: 1.1, minPx: 2.0 });    // 칩브레이커 홈선
+  ops.push({ t: 'line', pts: [ins.T1, ins.FL], stroke: 'rgba(255,255,255,.45)', lw: 1.0, minPx: 2.4 });                        // 왼쪽 절삭날 하이라이트
+  ops.push({ t: 'line', pts: [ins.T2, ins.FR], stroke: 'rgba(255,255,255,.40)', lw: 1.0, minPx: 2.4 });                        // 오른쪽 날 하이라이트
   // ---------- 4) 핑거 클램프(인서트 중앙 구멍 → 오른쪽 위 헤드 Torx 볼트) + 별(Torx) 볼트 ----------
   pushFingerClamp(ops, Hc, boltC, holeR, armR);
   pushTorxBolt(ops, boltC, boltR);
@@ -3440,7 +3443,8 @@ function buildThreadGeom(geom, cfg, modelName, hand) {
     wallX0: (hand === 'N') ? 0 : xWall, wallY0: (hand === 'N') ? 0 : yBot, wallX1: (hand === 'N') ? 0 : xWall, wallY1: (hand === 'N') ? 0 : yWall,
     ic: ic, rotDeg: (hand === 'N') ? 0 : rotDeg, xWall: xWall, xTopL: xTopL, chamferDeg: 45, shankL: shL, shankR: shR, hxr: (hand === 'N') ? halfB : HXR,
     tipProtrudeX: yBot, tipProtrudeZ: (hand === 'N') ? 0 : xWall, insEdgeLeft: insBB.x0, edgeProtrudeZ: (hand === 'N') ? 0 : (xWall - insBB.x0),
-    laydown: true, toothFlank: ins.toothFlank, notchLen: ins.notchLen, notchWide: ins.notchWide, notchDepth: ins.notchDepth, armR: armR, holeR: holeR };
+    laydown: true, insKind: 'E', chir: 1, holeR: holeR, toothFlank: ins.toothFlank, toothSpan: ins.toothSpan, shoulderOut: ins.shoulderOut, tipOut: ins.tipOut,
+    notchLen: ins.notchLen, notchWide: ins.notchWide, notchDepth: ins.notchDepth, grooveInset: ins.grooveInset, armR: armR };
 }
 
 // 검은 탑 클램프(헤비듀티) — 큰 검은 클램프 머리(둥근 보스) + 별(Torx) 소켓 + 인서트 구멍에 꽂히는 클램프 코
@@ -3459,8 +3463,8 @@ function pushHeavyTopClamp(ops, Hc, boltC, holeR, armR, bossR) {
   ops.push({ t: 'poly', pts: gTorxPts(boltC.x, boltC.y, bossR * 0.50, bossR * 0.26, 90), fill: '#070b10', stroke: '#04070a', lw: 0.5, minPx: 2.4 });
 }
 
-// 대형 피치 외경 나사 홀더 TER 2525M-22 (22ER 60° · 탑클램프 · 헤비듀티 — v3.10 22ER 3날 이빨 레이다운 인서트 + 짧고 굵은 클램프)
-//  - 22ER 실루엣(gThreadInsLaydown) 을 노즈 R 중심으로 -50° 회전 → 왼쪽 절삭날이 벽과 5° 여유각 · 22ER(IC 12.7) 포켓 안에 비스듬히.
+// 대형 피치 외경 나사 홀더 TER 2525M-22 (22ER 60° · 탑클램프 · 헤비듀티 — v3.11 22ER <E> 묵직한 정삼각 인서트 + 큰 중앙 구멍 + 짧고 굵은 클램프)
+//  - 22ER <E> 인서트(gThreadInsSolid) 를 노즈 R 중심으로 -35° 회전 → 왼쪽 절삭날이 벽과 5° 여유각 · 22ER(IC 12.7) 포켓 안에 비스듬히.
 //  - 같은 포켓 구조에서 헤드 블록·탑클램프를 SER 보다 더 두툼하고 묵직하게, X 돌출(yBot 6.4)·Z 돌출(벽 xWall 2.3)도 더 크게.
 function buildThreadHeavyGeom(geom, cfg, modelName, hand) {
   var hm = HOLDER_MODELS[modelName] || HOLDER_MODELS['TER 2525M-22'] || null;
@@ -3469,10 +3473,10 @@ function buildThreadHeavyGeom(geom, cfg, modelName, hand) {
   var ic = (hm && hm.ic) ? hm.ic : 12.7;
   var ins = buildInsertOutline(60, ic, cfg.noseR, 90, true);
   ins.shape = 'thread';
-  ins.pts = gThreadInsLaydown(ins, ic);                 // v3.10: 22ER 3날 이빨 레이다운 인서트
+  ins.pts = gThreadInsSolid(ins, ic);                   // v3.11: 22ER <E> 묵직한 정삼각 + 짧은 코너 이빨
   var ops = geom.ops;
   var W = TOOL_SHANK_W, yBot = 6.4, tRim = 1.6, tShim = 1.0, stepB = 1.6, cT = 2.0, cB = 5.0;
-  var xWall = 2.3, headTop = Math.max(LH, 36), holeR = 3.0, armR = 2.7, bossR = 4.2;
+  var xWall = 2.3, headTop = Math.max(LH, 36), holeR = ic * 0.345, armR = 2.7, bossR = 4.2;   // v3.11: 중앙 구멍 반지름 = IC 34.5% (4.38mm)
   var rotDeg = -35;
   var Hc0 = gV(0, (ins.A1.y + ins.A2.y + ins.P.y) / 3);
   var rad = rotDeg * Math.PI / 180;
@@ -3496,7 +3500,7 @@ function buildThreadHeavyGeom(geom, cfg, modelName, hand) {
     yWall = Math.min(yWall, headTop - 6.0);
     xTopL = xWall + (headTop - yWall);                  // 45° 어깨: 왼쪽 벽 위끝 (xWall,yWall) → 헤드 윗면 (xTopL, headTop)
     SH_L = xTopL; SH_R = SH_L + W; HXR = SH_R + stepB;
-    boltC = gV(Hc.x + 5.0, Hc.y + 9.3);                 // v3.10: 인서트 구멍에서 위쪽(살짝 오른쪽) — 짧고 굵은 탑클램프 레버
+    boltC = gV(Hc.x + 5.0, Hc.y + 9.3);                 // v3.10 그대로: 인서트 구멍에서 위쪽(살짝 오른쪽) — 짧고 굵은 탑클램프 레버
     headPts = [gV(xWall, yBot), gV(HXR - cB, yBot), gV(HXR, yBot + cB), gV(HXR, headTop - cT), gV(HXR - cT, headTop), gV(xTopL, headTop), gV(xWall, yWall)];
   }
   // ---------- 1) 헤드 블록(두툼한 강철 블록 + 45° 어깨 + 수직 왼쪽 벽) ----------
@@ -3516,11 +3520,12 @@ function buildThreadHeavyGeom(geom, cfg, modelName, hand) {
   ops.push({ t: 'line', pts: [gV(shL, headTop + 0.28), gV(shR, headTop + 0.28)], stroke: 'rgba(0,0,0,.6)', lw: 1.6 });
   ops.push({ t: 'line', pts: [gV(shL + 1.5, TOOL_TOP_Y - 4), gV(shL + 1.5, headTop + 2.5)], stroke: 'rgba(255,255,255,.15)', lw: 1.2, minPx: 2.2 });
   pushBreakLine(ops, shL, W);
-  // ---------- 3) 포켓 받침 → 심(anvil) → 22ER 3날 이빨 인서트 → 능선 → 절삭날 하이라이트 → 검은 탑 클램프 ----------
+  // ---------- 3) 포켓 받침 → 심(anvil) → 22ER <E> 인서트 → 칩브레이커 홈 → 절삭날 하이라이트 → 검은 탑 클램프 ----------
   ops.push({ t: 'poly', pts: seatPoly, fill: '#262e3a', stroke: '#0a0e13', lw: 0.9 });
   ops.push({ t: 'poly', pts: shimPoly, fill: '#66727f', stroke: '#10161d', lw: 0.8 });
   ops.push({ t: 'poly', pts: ins.pts, fill: 'insert', stroke: '#141008', lw: 1.5 });
-  ops.push({ t: 'poly', pts: ins.ridgePts, fill: 'rgba(0,0,0,.10)', stroke: 'rgba(255,255,255,.30)', lw: 0.9, minPx: 2.2 });
+  ops.push({ t: 'poly', pts: ins.groovePts, fill: 'rgba(255,255,255,.08)', stroke: null });
+  ops.push({ t: 'line', pts: ins.groovePts.concat([ins.groovePts[0]]), stroke: 'rgba(74,50,6,.55)', lw: 1.1, minPx: 2.0 });
   ops.push({ t: 'line', pts: [ins.T1, ins.FL], stroke: 'rgba(255,255,255,.45)', lw: 1.0, minPx: 2.4 });
   ops.push({ t: 'line', pts: [ins.T2, ins.FR], stroke: 'rgba(255,255,255,.40)', lw: 1.0, minPx: 2.4 });
   pushHeavyTopClamp(ops, Hc, boltC, holeR, armR, bossR);
@@ -3530,7 +3535,8 @@ function buildThreadHeavyGeom(geom, cfg, modelName, hand) {
     wallX0: (hand === 'N') ? 0 : xWall, wallY0: (hand === 'N') ? 0 : yBot, wallX1: (hand === 'N') ? 0 : xWall, wallY1: (hand === 'N') ? 0 : yWall,
     ic: ic, rotDeg: (hand === 'N') ? 0 : rotDeg, xWall: xWall, xTopL: xTopL, chamferDeg: 45, shankL: shL, shankR: shR, hxr: (hand === 'N') ? halfB : HXR,
     shoulder45: (hand !== 'N'), tipProtrudeX: yBot, tipProtrudeZ: (hand === 'N') ? 0 : xWall, insEdgeLeft: insBB.x0, edgeProtrudeZ: (hand === 'N') ? 0 : (xWall - insBB.x0),
-    laydown: true, toothFlank: ins.toothFlank, notchLen: ins.notchLen, notchWide: ins.notchWide, notchDepth: ins.notchDepth, armR: armR, holeR: holeR };
+    laydown: true, insKind: 'E', chir: 1, holeR: holeR, toothFlank: ins.toothFlank, toothSpan: ins.toothSpan, shoulderOut: ins.shoulderOut, tipOut: ins.tipOut,
+    notchLen: ins.notchLen, notchWide: ins.notchWide, notchDepth: ins.notchDepth, grooveInset: ins.grooveInset, armR: armR };
 }
 
 
@@ -3677,9 +3683,9 @@ function mirrorInsY(ins) {
   o.P = gMirrorY(ins.P); o.C = gMirrorY(ins.C); o.A1 = gMirrorY(ins.A1); o.A2 = gMirrorY(ins.A2);
   o.F = ins.F ? gMirrorY(ins.F) : ins.F; o.T1 = gMirrorY(ins.T1); o.T2 = gMirrorY(ins.T2);
   o.d1 = ins.d1 ? gMirrorY(ins.d1) : ins.d1; o.d2 = ins.d2 ? gMirrorY(ins.d2) : ins.d2;
-  o.FL = ins.FL ? gMirrorY(ins.FL) : ins.FL; o.FR = ins.FR ? gMirrorY(ins.FR) : ins.FR;      // v3.10: 날이빨 옆면 끝
-  if (ins.ridgePts) o.ridgePts = ins.ridgePts.map(gMirrorY);                                 // v3.10: 중앙 칩브레이커 삼각
-  if (ins.smoothPts) o.smoothPts = ins.smoothPts.map(gMirrorY);                              // v3.10: 포켓 림 밑그림 정삼각
+  o.FL = ins.FL ? gMirrorY(ins.FL) : ins.FL; o.FR = ins.FR ? gMirrorY(ins.FR) : ins.FR;      // v3.11: 절삭날 끝
+  if (ins.groovePts) o.groovePts = ins.groovePts.map(gMirrorY);                             // v3.11: 칩브레이커 홈(거울 반대 → <I,N>)
+  if (ins.smoothPts) o.smoothPts = ins.smoothPts.map(gMirrorY);                              // 포켓 림 밑그림 정삼각
   if (ins.toothTips) o.toothTips = ins.toothTips.map(gMirrorY);
   o.beta = -ins.beta;
   return o;
@@ -3782,26 +3788,29 @@ function buildBoreTurnBody(geom, cfg, modelName, hm, info, xEnd, breakX) {
   info.sec = Math.max(0, 180 - lead - ang); info.noseR = ins.r; info.plane = (180 - lead);
 }
 
-// 내경 나사 — SNR/SIR 0020Q16 (v3.10 공식 도면 photo-a0018d12 기준 재제작)
-//  - 검은 산화 가로 원통 바 + 앞끝 사선 챔퍼(앞끝 아래쪽 모서리 8.0×4.8mm) + 앞끝 사선·라운드 밀링 포켓
-//  - 16IR 60° 레이다운 인서트(3날 이빨 + V 노치, gThreadInsLaydown)를 노즈 R 중심 +35° 회전해 포켓 앞쪽에 아담하게 박음
-//    → 왼쪽 절삭날이 수직 바 앞면과 5° 여유각 · 뾰족한 날이빨 1개만 바 밖으로 살짝(X 2.5mm 위 · Z 1.8mm 왼쪽) 돌출.
-//  - 중앙 별(Torx) 스크류 1개. (v3.9 의 붕 뜬 회색 둥근 심(anvil) 보스·심 받침 제거)
-//  - 절삭점 (0,0) 이 바 윗면(yTop)보다 2.5mm 위(내경 벽 쪽) + 바 앞면(xFront 1.8)보다 1.8mm 왼쪽(-Z)으로 돌출 → Q-세터 X·Z 터치 여유.
+// 내경 나사 — SNR/SIR 0020Q16 (v3.11 실물 <I,N> 인서트 + 인서트에 딱 맞는 좁은 삼각 포켓)
+//  - 검은 산화 가로 원통 바 + 앞끝 사선 챔퍼(8.0×4.8mm) + 뒤끝 챔퍼 — v3.10 그대로.
+//  - v3.10 의 크고 텅 빈 라운드 사각형 포켓(x 6.4~25.0 · y −19.7~−3.2)을 없애고,
+//    인서트 정삼각을 1.05mm 바깥으로 살짝 키운 사선 삼각 포켓을 바 윗면(y≤yTop)·앞면(x≥xFront) 안쪽만 남겨
+//    인서트 오른쪽·아래 윤곽에 타이트하게 딱 맞는 좁은 포켓으로 바꿈 → <I,N> 인서트가 포켓 안에 쏙 박힌 모습.
+//  - 16IR <I,N> 인서트: gThreadInsSolid 로 만든 <E> 를 mirrorInsY 로 뒤집어(이빨·칩브레이커 홈 방향이 <E> 와 거울 반대)
+//    노즈 R 중심 +35° 회전 · 80% 축약(icDraw 7.62) → 왼쪽 절삭날이 수직 바 앞면과 5° 여유각, 뾰족한 날끝 1개만 바 밖으로 살짝 돌출.
+//  - 고정: 큰 중앙 구멍(검은 베벨 링 + 금빛 보어 링) + 중앙 별(Torx) 스크류 1개.
 function buildBoreThreadBody(geom, cfg, modelName, hm, info, xEnd, breakX) {
   var ops = geom.ops;
   var ic = (hm.ic !== undefined) ? hm.ic : 9.525;
   var noseR = Math.max(0.05, safeNum(cfg.noseR, 0.2));
   var icDraw = ic * 0.8;                                           // 도면 비율: 공식 도면처럼 16IR(IC 9.525) 을 80% 축약해 아담하게 표시
   var insBase = buildInsertOutline(60, icDraw, noseR, 90, true);
-  insBase.pts = gThreadInsLaydown(insBase, icDraw);                // v3.10: 16IR 3날 이빨 레이다운 인서트
-  var ins = mirrorInsY(insBase);                                   // 절삭 코너 위(0,0), 삼각 몸통 아래
+  insBase.pts = gThreadInsSolid(insBase, icDraw);                  // v3.11: <E> 방향 묵직한 정삼각 인서트
+  var ins = mirrorInsY(insBase);                                   // mirrorInsY → 실물 <I,N> 방향(거울 반대) · 절삭 코너 위(0,0), 삼각 몸통 아래
+  ins.insKind = 'I'; ins.chir = -1;
   var Hc0 = gV(0, (ins.A1.y + ins.A2.y + ins.P.y) / 3);
   var xFront = 1.8, rotDeg = 35, rad = rotDeg * Math.PI / 180;
   ins = gRotateIns(ins, ins.C, rotDeg);                            // 노즈 R 중심 +35° → 왼쪽 절삭날이 바 앞면과 5° 여유각, 몸통은 오른쪽 아래 포켓 안으로
   var Hc = gRotPt(Hc0, ins.C, rad);
   var yTop = info.yTop, yBot = info.yBot, rB = info.rB;
-  // 1) 가로 원통 보링 바(검은 산화 바디) — 앞끝 아래쪽 모서리 사선 챔퍼 (공식 도면: 8.0 × 4.8mm), 뒤끝 챔퍼
+  // 1) 가로 원통 보링 바(검은 산화 바디) — 앞끝 아래쪽 모서리 사선 챔퍼 (v3.10 그대로: 8.0 × 4.8mm), 뒤끝 챔퍼
   var chX = Math.min(8.0, Math.max(3.0, rB * 0.8)), chY = Math.min(4.8, rB * 0.6);
   var chR = Math.min(2.4, rB * 0.34), cbF = 1.4;
   var barPts = [gV(xFront, yBot + chY), gV(xFront, yTop), gV(xEnd - chR, yTop), gV(xEnd, yTop - chR), gV(xEnd, yBot + chR), gV(xEnd - chR, yBot), gV(xFront + chX, yBot)];
@@ -3814,40 +3823,37 @@ function buildBoreThreadBody(geom, cfg, modelName, hm, info, xEnd, breakX) {
   // 원통 중심선(점선) + 파단선
   ops.push({ t: 'line', pts: [gV(xFront + 0.8, yTop - rB), gV(xEnd - 1.6, yTop - rB)], stroke: 'rgba(210,225,245,.32)', lw: 1.0, dash: [5, 3.2], minPx: 2.2 });
   if (breakX !== undefined && breakX !== null) pushBoreBreakLine(ops, breakX, yTop - 0.2, yBot + 0.2);
-  // 2) 앞끝 사선·라운드 포켓 — 바 윗면 앞끝에 파인 밀링 포켓(앞끝쪽·뒤끝 모두 라운드, 뒤·앞 모서리 둥글게)
-  var px0 = 6.4, px1 = Math.max(px0 + 10, Math.min(25.0, xFront + 23.2));
-  var pyT = yTop - 0.7, pyB = yBot + 2.8;                  // 절삭점 쪽(위) 0.7mm · 반대쪽(아래) 2.8mm 여유 (공식 도면 비율)
-  var rP = 4.0, rfP = 2.0;
-  var pkt = [];
-  pkt.push(gV(px0 + rfP, pyT));
-  pkt.push(gV(px1 - rP, pyT));
-  for (var pa = 1; pa <= 6; pa++) { var an = (Math.PI / 2) * (1 - pa / 6); pkt.push(gV(px1 - rP + Math.cos(an) * rP, pyT - rP + Math.sin(an) * rP)); }          // 뒤 위 모서리 라운드
-  pkt.push(gV(px1, pyB + rP));
-  for (var pb = 1; pb <= 6; pb++) { var bn = -(Math.PI / 2) * (pb / 6); pkt.push(gV(px1 - rP + Math.cos(bn) * rP, pyB + rP + Math.sin(bn) * rP)); }              // 뒤 아래 모서리 라운드
-  pkt.push(gV(px0 + rfP, pyB));
-  for (var pc = 1; pc <= 6; pc++) { var cn = Math.PI * 1.5 - (Math.PI / 2) * (pc / 6); pkt.push(gV(px0 + rfP + Math.cos(cn) * rfP, pyB + rfP + Math.sin(cn) * rfP)); } // 앞 아래 모서리 라운드
-  pkt.push(gV(px0, pyT - rfP));
-  for (var pd = 1; pd <= 6; pd++) { var dn = Math.PI - (Math.PI / 2) * (pd / 6); pkt.push(gV(px0 + rfP + Math.cos(dn) * rfP, pyT - rfP + Math.sin(dn) * rfP)); }    // 앞 위 모서리 라운드
+  // 2) v3.11 좁고 타이트한 삼각 포켓 — 인서트 정삼각(회전된 smoothPts)을 1.05mm 바깥으로 키워 바 윗면·앞면 안쪽만 남긴다
+  var pMargin = 1.05;
+  var kPkt = 1 + 2 * pMargin / icDraw;
+  var pktRaw = gScalePts(ins.smoothPts, Hc, kPkt);
+  var pkt = gClipPoly(gClipPoly(pktRaw, 0, -1, yTop - 0.04), 1, 0, -(xFront + 0.04));   // y ≤ yTop · x ≥ xFront (바 표면 안쪽만)
   ops.push({ t: 'poly', pts: pkt, fill: '#262e3a', stroke: '#0a0e13', lw: 0.9 });
-  ops.push({ t: 'line', pts: [gV(px0 + rfP + 1.0, pyB + 0.8), gV(px1 - rP - 1.4, pyB + 0.8)], stroke: 'rgba(210,225,245,.15)', lw: 1.0, minPx: 2.2 });   // 포켓 아랫 단차 하이라이트
-  ops.push({ t: 'line', pts: [gV(px0 + 0.8, pyT - rfP - 0.5), gV(px0 + 0.8, pyB + rfP + 0.5)], stroke: 'rgba(210,225,245,.10)', lw: 1.0, minPx: 2.2 }); // 포켓 앞벽 음영
-  // 3) 16IR 3날 이빨 인서트 + 중앙 칩브레이커 삼각 + 절삭날 하이라이트
+  // 포켓 안쪽 그늘 — 인서트 뒤쪽(오른쪽·아래) 림에 얇은 어두운 띠
+  ops.push({ t: 'line', pts: pkt.concat([pkt[0]]), stroke: 'rgba(0,0,0,.35)', lw: 1.4, minPx: 2.2 });
+  // 3) 16IR <I,N> 인서트 + 칩브레이커 홈 + 절삭날 하이라이트
   ops.push({ t: 'poly', pts: ins.pts, fill: 'insert', stroke: '#141008', lw: 1.5 });
-  ops.push({ t: 'poly', pts: ins.ridgePts, fill: 'rgba(0,0,0,.10)', stroke: 'rgba(255,255,255,.30)', lw: 0.9, minPx: 2.2 });
+  ops.push({ t: 'poly', pts: ins.groovePts, fill: 'rgba(255,255,255,.08)', stroke: null });
+  ops.push({ t: 'line', pts: ins.groovePts.concat([ins.groovePts[0]]), stroke: 'rgba(74,50,6,.55)', lw: 1.1, minPx: 2.0 });
   ops.push({ t: 'line', pts: [ins.T1, ins.FL], stroke: 'rgba(255,255,255,.45)', lw: 1.0, minPx: 2.4 });
   ops.push({ t: 'line', pts: [ins.T2, ins.FR], stroke: 'rgba(255,255,255,.40)', lw: 1.0, minPx: 2.4 });
-  // 4) 중앙 별(Torx) 스크류 1개 (스크류 온 — 16IR 중앙 구멍 체결)
-  var rs = Math.max(1.6, ic * 0.188);                             // 16IR 표시(80%)에 맞춘 Torx 스크류 반지름 (≈1.79)
+  // 4) 큰 중앙 구멍(검은 베벨 링 + 안쪽 금빛 보어 링) + 중앙 별(Torx) 스크류 1개
+  var holeR = icDraw * 0.345;                                      // 16IR 표시(IC 7.62)의 34.5% = 2.63mm 반지름 (실물 구멍/폭 ≈ 40%)
+  ops.push({ t: 'circle', x: Hc.x, y: Hc.y, r: holeR, fill: '#0d131b', stroke: '#05080c', lw: 1.1 });
+  ops.push({ t: 'circle', x: Hc.x, y: Hc.y, r: holeR * 0.80, fill: 'rgba(150,118,58,.28)', stroke: 'rgba(190,155,80,.28)', lw: 0.7, minPx: 3.0 });
+  var rs = Math.max(1.6, ic * 0.188);                              // 16IR 표시(80%)에 맞춘 Torx 스크류 반지름 (≈1.79)
   pushTorxScrew(ops, Hc, rs);
-  var insBB = gMinMax(ins.pts);
+  var insBB = gMinMax(ins.pts), pktBB = gMinMax(pkt);
   info.ins = ins; info.Hc = Hc; info.ic = ic; info.noseR = ins.r; info.lead = 90; info.sec = 30;
-  info.clamp = 'screw'; info.boltC = Hc; info.screwR = rs; info.threadInsert = true;
-  info.rotDeg = rotDeg; info.xBarFront = xFront; info.pocketBack = px1; info.pocketBot = pyB; info.pocketTop = pyT; info.pocketFront = px0;
+  info.clamp = 'screw'; info.boltC = Hc; info.screwR = rs; info.threadInsert = true; info.insKind = 'I'; info.chir = -1;
+  info.rotDeg = rotDeg; info.xBarFront = xFront; info.pocketBack = pktBB.x1; info.pocketBot = pktBB.y0; info.pocketTop = pktBB.y1; info.pocketFront = pktBB.x0;
+  info.pocketTight = true; info.pocketMargin = pMargin; info.pocketBB = pktBB;
   info.chamferX = chX; info.chamferY = chY; info.chamfer = true;
   info.tipProtrudeX = -yTop; info.tipProtrudeZ = xFront; info.insLeft = insBB.x0; info.insRight = insBB.x1; info.insBottom = insBB.y0;
   info.insWidth = insBB.x1 - insBB.x0; info.insWidthRatio = (insBB.x1 - insBB.x0) / info.barDia;
   info.edgeProtrudeZ = xFront - insBB.x0;
-  info.laydown = true; info.toothFlank = ins.toothFlank; info.notchDepth = ins.notchDepth; info.notchWide = ins.notchWide;
+  info.laydown = true; info.holeR = holeR; info.toothFlank = ins.toothFlank; info.toothSpan = ins.toothSpan; info.shoulderOut = ins.shoulderOut; info.tipOut = ins.tipOut;
+  info.notchDepth = ins.notchDepth; info.notchWide = ins.notchWide; info.notchLen = ins.notchLen; info.grooveInset = ins.grooveInset;
 }
 
 
