@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>턴뷰 (TurnView) Lite — 화낙 CNC 선반 무료 체험판</title>
+<title>턴뷰 (TurnView) v4.0 — 화낙 CNC 선반 시뮬레이터 (무료 공개 · VIEWMAKE)</title>
 <style>
   :root {
     --bg: #111418;
@@ -287,6 +287,7 @@
     background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
     box-shadow: 0 18px 48px rgba(0,0,0,.5);
   }
+  .modal-card.bp { max-width: 1040px; background: #e9edf3; color: #14213d; }
   .modal-head {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
   }
@@ -296,7 +297,36 @@
     border: 1px solid var(--border); background: var(--panel2); color: var(--text);
     font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
+  .modal-card.bp .modal-close { border-color: #b9c3d3; background: #fff; color: #14213d; }
 
+  .tool-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  @media (max-width: 560px) { .tool-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .tool-tab {
+    min-height: 52px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2);
+    color: var(--text); cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 800;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px;
+  }
+  .tool-tab.active { border-color: var(--accent); background: #2b2715; color: var(--accent); }
+  .tool-tab .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; border: 1px solid rgba(0,0,0,.4); }
+  .tool-tab small { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .tool-tab.active small { color: #ffe27a; }
+  .slot-tag { font-style: normal; font-size: 9.5px; font-weight: 800; padding: 1px 4px; border-radius: 4px; margin-left: 3px; letter-spacing: -.2px; }
+  .slot-tag.od { background: rgba(88,180,255,.18); color: #8fcbff; border: 1px solid rgba(88,180,255,.45); }
+  .slot-tag.id { background: rgba(255,159,67,.18); color: #ffc078; border: 1px solid rgba(255,159,67,.50); }
+
+  .tool-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 700px) {
+    .tool-body { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
+  }
+  canvas#toolPreview {
+    width: 100%; height: 250px; min-height: 200px; display: block;
+    background: #0c1015; border: 1px solid #2b3544; border-radius: 10px;
+  }
+  .preview-cap { margin-top: 6px; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .tool-fields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .tf-row { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .tf-row label { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .tf-row select, .tf-row input { width: 100%; }
   .tf-hint { font-size: 10.5px; line-height: 1.4; color: var(--muted); margin-top: -2px; }
   .tf-hint b { color: #c8d3e0; font-weight: 700; }
   .tf-hint.warn { color: #ffd27a; background: rgba(246,201,14,.10); border: 1px solid rgba(246,201,14,.35); border-radius: 7px; padding: 5px 8px; }
@@ -308,74 +338,89 @@
   .run-dir.air { background: rgba(210,222,236,.12); color: #f2f6fb; border: 1px solid rgba(210,222,236,.42); }
   .run-dir.stop { background: rgba(147,161,178,.14); color: #b6c2d0; border: 1px solid rgba(147,161,178,.40); }
   .info-card .val .rec { font-size: 11px; font-weight: 600; opacity: .88; }
+  .tool-detail {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; font-size: 12.5px;
+  }
+  .tool-detail .big { font-size: 15px; font-weight: 800; color: #ffe27a; }
+  .tool-detail .desc { color: var(--muted); margin-top: 3px; }
+  .calc-box {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; font-size: 12px;
+  }
+  .calc-box .calc-title { font-weight: 800; font-size: 12.5px; margin-bottom: 6px; color: #ffe27a; }
+  .calc-box .tf-row { grid-template-columns: 118px minmax(0, 1fr); margin-bottom: 5px; }
+  #calcOut { font-size: 12px; line-height: 1.55; }
+  #calcOut .line { margin-top: 4px; }
+  #calcOut b { color: #fff275; }
+  #calcOut .dim { color: var(--muted); font-size: 11px; }
   .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 
-  /* ===== Lite 전용 (무료 체험판 · Pro 잠금 표시 · Pro 안내 모달) ===== */
-  .free-badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
-    background: rgba(56,211,153,.16); color: #7ff0c6; border: 1px solid rgba(56,211,153,.5);
-    vertical-align: middle; margin-left: 6px; white-space: nowrap;
+  /* ===== 도면 모달 (v4.0: A4 가로 작업 도면·보고서 시트 + 표제란 + 인쇄/PNG) ===== */
+  .bp-sheet-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; }
+  canvas#bpCanvas {
+    width: 100%; min-width: 900px; height: auto; display: block;
+    aspect-ratio: 1123 / 794;
+    background: #ffffff; border-radius: 8px; border: 1px solid #c2cbd9;
   }
-  .hdr-btn.pro { border-color: rgba(180,140,255,.65); background: #241a3a; color: #dcc9ff; }
-  .hdr-btn.locked { border-color: rgba(147,161,178,.5); background: #1c222b; color: #c2ccd8; }
-  .lock-badge {
-    display: inline-flex; align-items: center; gap: 2px; margin-left: 4px;
-    padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800;
-    background: rgba(180,140,255,.2); color: #dcc9ff; border: 1px solid rgba(180,140,255,.5);
-    white-space: nowrap; vertical-align: middle;
+  .bp-note { font-size: 11.5px; color: #44506b; margin-top: 6px; }
+
+  /* ===== v4.0: 무료 공개 배지 · 표제란 · 소수점 누락 경고 · 커스텀 공구 마법사 ===== */
+  .ver-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #273244; border: 1px solid #3d4c63; color: #9fd4ff; font-size: 11px; font-weight: 800; vertical-align: middle; }
+  .free-badge { display: inline-block; margin-left: 4px; padding: 2px 9px; border-radius: 999px; background: rgba(56,211,153,.14); border: 1px solid rgba(56,211,153,.5); color: #7ff0c6; font-size: 11px; font-weight: 800; vertical-align: middle; letter-spacing: .01em; }
+  .bp-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+  .bp-btn { min-height: 40px; padding: 0 13px; border-radius: 9px; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 800; border: 1px solid #b9c3d3; background: #ffffff; color: #14213d; }
+  .bp-btn.primary { background: #14213d; color: #ffffff; border-color: #14213d; }
+  .bp-btn:active { transform: scale(.97); }
+  .bp-report-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; background: #f4f7fc; border: 1px solid #c2cbd9; border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; }
+  @media (max-width: 720px) { .bp-report-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .bp-report-fields .fld { min-width: 0; }
+  .bp-report-fields label { display: block; font-size: 10.5px; font-weight: 800; color: #44506b; margin-bottom: 2px; }
+  .bp-report-fields input { width: 100%; min-height: 34px; background: #ffffff; color: #14213d; border: 1px solid #b9c3d3; border-radius: 7px; font-size: 12.5px; padding: 0 7px; font-family: inherit; }
+  .bp-report-fields input[readonly] { background: #e8eef7; color: #33415c; }
+  .bp-report-fields .fld.wide { grid-column: span 2; }
+  .bp-report-fields .fld.wide4 { grid-column: span 4; }
+  @media (max-width: 720px) { .bp-report-fields .fld.wide, .bp-report-fields .fld.wide4 { grid-column: span 2; } }
+  .bp-time-row { display: flex; gap: 4px; }
+  .bp-time-row input { flex: 1 1 auto; min-width: 0; }
+  .bp-time-row button { flex: 0 0 auto; min-height: 34px; padding: 0 8px; border-radius: 7px; border: 1px solid #b9c3d3; background: #e6ecf5; color: #14213d; font-size: 11.5px; font-weight: 800; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  /* 알림 목록 — 소수점 누락(주의) + 원클릭 보정 버튼 */
+  .alert-list li.dot-warn { background: rgba(246,201,14,.12); color: #ffe27a; border-color: rgba(246,201,14,.50); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .dot-fix-btn { min-height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid rgba(246,201,14,.65); background: #2b2715; color: #ffe27a; font-size: 11.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .dot-fix-btn:active { transform: scale(.97); }
+  .code-line.dot-err { background: rgba(246,201,14,.13); color: #ffe27a; border: 1px solid rgba(246,201,14,.45); }
+  /* 커스텀 공구 자유 조합 마법사 */
+  .cw-toggle-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .cw-open-btn { min-height: 40px; padding: 0 13px; border-radius: 9px; border: 1px dashed rgba(246,201,14,.65); background: #231f10; color: #ffe27a; font-size: 12.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .cw-open-btn:active { transform: scale(.97); }
+  .cw-toggle-hint { font-size: 11px; color: var(--muted); }
+  .custom-panel { margin-top: 10px; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(246,201,14,.45); background: #1b1a12; }
+  .cw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 8px; color: #ffe27a; font-size: 13px; }
+  .cw-head .cw-sub { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .cw-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px 12px; }
+  @media (min-width: 620px) { .cw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cw-grid .tf-row { grid-template-columns: 120px minmax(0, 1fr); }
+  .cw-hint { margin-top: 8px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+  .cw-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  /* 인쇄/PDF — A4 가로 1장에 보고서 시트(#bpPrintImg) 하나만 출력 */
+  #bpPrintArea { display: none; }
+  @media print {
+    @page { size: A4 landscape; margin: 5mm; }
+    html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+    body > * { display: none !important; }
+    #bpPrintArea { display: block !important; width: 100%; text-align: center; }
+    #bpPrintImg { display: block; width: auto; height: auto; max-width: 287mm; max-height: 200mm; margin: 0 auto; }
   }
-  .sample-btn.locked { color: #aab6c4; border-style: dashed; }
-  .sample-btn.locked .lock-badge { margin-left: 3px; }
-  .sample-btn.locked:active { transform: scale(.97); }
-  button.file-btn.locked {
-    color: #c2ccd8; border-color: rgba(147,161,178,.5); background: #1c222b;
-    cursor: pointer; flex: 0 1 152px;
-  }
-  button.pf-btn.locked { color: #aab6c4; border-style: dashed; }
-  button.pf-btn.locked .lock-badge { margin-left: 4px; }
-  button.run-dir.locked-chip {
-    border: 1px dashed rgba(180,140,255,.55); background: rgba(36,26,58,.7); color: #dcc9ff;
-    cursor: pointer; font-family: inherit;
-  }
-  .lock-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
-  .lock-row .lock-row-lbl { font-size: 11.5px; font-weight: 800; color: var(--muted); margin-right: 2px; }
-  button.lock-chip {
-    min-height: 34px; padding: 0 10px; border-radius: 999px;
-    border: 1px dashed rgba(180,140,255,.55); background: #1d1830; color: #dcc9ff;
-    font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit;
-  }
-  button.lock-chip:active { transform: scale(.97); }
-  .modal-card.pro-card { max-width: 680px; }
-  .pro-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
-  .pro-tag {
-    display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
-    font-size: 11px; font-weight: 800; background: rgba(180,140,255,.2); color: #dcc9ff;
-    border: 1px solid rgba(180,140,255,.55);
-  }
-  .pro-lead { margin: 0 0 10px; font-size: 13px; color: #d3dbe6; line-height: 1.55; }
-  .pro-lead b { color: #ffe27a; }
-  .pro-list { list-style: none; margin: 0 0 4px; padding: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
-  @media (min-width: 620px) { .pro-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .pro-list li { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; min-width: 0; }
-  .pro-list li .lock-badge { display: inline-flex; margin-left: 0; margin-bottom: 4px; }
-  .pro-list li b { display: block; color: #ffe27a; margin-bottom: 2px; }
-  .pro-list li span { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
-  .pro-foot { margin-top: 10px; padding: 9px 11px; border-radius: 9px; background: #171b22; border: 1px solid var(--border); font-size: 12px; color: var(--muted); line-height: 1.55; }
-  .pro-foot b { color: #c8d3e0; }
 </style>
 </head>
 <body>
 
 <header>
   <div>
-    <h1>턴뷰 (TurnView) Lite <span class="free-badge">무료 체험판</span></h1>
-    <p>화낙 CNC 선반 G코드 무료 체험판 — G71/G70 황삭·정삭 · 홈(G75)·나사(G76)·드릴(G74) 가공 · 전체 구간 필터 · 공구 경로 애니메이션 · 충돌 경고 · 소재 S45C</p>
+    <h1>턴뷰 (TurnView) <span class="ver-badge">v4.0</span> <span class="free-badge">무료 공개 · VIEWMAKE</span></h1>
+    <p>화낙 CNC 선반 시뮬레이터 — G71·G72·G70 · G75 홈 · G76/G92 나사 · G74 드릴 · G02/G03 원호 · U/W 증분 · G96/G97 · 공구 29종+커스텀 · 도면/보고서 인쇄·PDF·PNG</p>
   </div>
   <div class="hdr-actions">
-    <button class="hdr-btn locked" id="toolModalBtn" type="button">🛠 공구 상세 설정 <span class="lock-badge">🔒 Pro</span></button>
-    <button class="hdr-btn locked" id="blueprintBtn" type="button">📐 완성 도면 보기 <span class="lock-badge">🔒 Pro</span></button>
-    <button class="hdr-btn pro" id="proInfoBtn" type="button">✨ Pro 안내</button>
+    <button class="hdr-btn" id="toolModalBtn" type="button">🛠 공구 설정</button>
+    <button class="hdr-btn blue" id="blueprintBtn" type="button">📐 완성 도면 보기</button>
     <div class="pill">
       <span class="led" id="statusLed"></span>
       <span id="statusText">대기 중</span>
@@ -387,7 +432,7 @@
 <div class="run-banner">
   <span class="run-phase" id="runPhase">대기 중</span>
   <span class="run-dir cw" id="runDir">M03 정회전 ↻</span>
-  <button class="run-dir stop locked-chip" id="runCool" type="button" title="M08 절삭유 · M07 에어/미스트는 Pro 기능입니다 — 클릭하면 Pro 안내">🔒 M08 절삭유 · Pro</button>
+  <span class="run-dir stop" id="runCool" title="표준 M코드는 기계 제조사·파라미터에 따라 다를 수 있습니다 — M07 에어/미스트 · M08 절삭유 · M09 OFF">M09 OFF</span>
   <span class="comp-badge" id="compBadge">🛠 노즈R 보정 활성</span>
   <span class="run-code" id="runCode">▶ 재생을 누르면 줄마다 이동하며 보여 드려요</span>
 </div>
@@ -399,22 +444,22 @@
       <div class="panel-title">프로그램 창 (현재 줄 화살표 표시)</div>
     </div>
 
-<div class="sample-row">
-      <button class="sample-btn active" data-sample="cycle" type="button">샘플1: 외경 황삭·정삭 (G71/G70)</button>
-      <button class="sample-btn" data-sample="crash" type="button">샘플2: 충돌 주의 시연</button>
-      <button class="sample-btn" data-sample="full" type="button">샘플3: 나사+홈+원호 풀코스 (G75/G76)</button>
-      <button class="sample-btn" data-sample="drill" type="button">샘플4: 드릴 센터 구멍 (G74)</button>
-      <button class="sample-btn locked" data-locked="1" data-pro="sample" type="button">샘플5: G72 단면 황삭 <span class="lock-badge">🔒 Pro</span></button>
-      <button class="sample-btn locked" data-locked="1" data-pro="sample" type="button">샘플6: 긴 파이프 <span class="lock-badge">🔒 Pro</span></button>
-      <button class="sample-btn locked" data-locked="1" data-pro="sample" type="button">샘플7: 긴 환봉 (샤프트) <span class="lock-badge">🔒 Pro</span></button>
+    <div class="sample-row">
+      <button class="sample-btn active" data-sample="cycle" type="button">샘플1: G71 황삭→G70 정삭</button>
+      <button class="sample-btn" data-sample="full" type="button">샘플2: 나사+홈+원호 풀코스</button>
+      <button class="sample-btn" data-sample="face" type="button">샘플3: G72 단면 황삭</button>
+      <button class="sample-btn" data-sample="crash" type="button">샘플4: 충돌 테스트</button>
+      <button class="sample-btn" data-sample="pipe" type="button">샘플5: 긴 파이프</button>
+      <button class="sample-btn" data-sample="shaft" type="button">샘플6: 긴 환봉 (샤프트)</button>
     </div>
 
-        <div class="tab-row">
+    <div class="tab-row">
       <button class="tab-btn active" id="tabRun" type="button">실행 중인 줄 보기</button>
       <button class="tab-btn" id="tabEdit" type="button">직접 붙여넣기/수정</button>
-      <button class="file-btn locked" id="fileBtn" type="button">📂 파일 불러오기 <span class="lock-badge">🔒 Pro</span></button>
+      <label class="file-btn" for="fileInput" role="button">📂 파일 불러오기</label>
+      <input type="file" id="fileInput" accept=".nc,.txt,.tap,.gcode,.cnc,.min,.prg,.mpf,text/plain" style="display:none;">
     </div>
-    <div class="file-msg" id="fileMsg">💡 무료 체험판은 <b>직접 붙여넣기·수정</b>으로 G코드를 넣어 볼 수 있어요 — .nc/.txt 파일 불러오기는 Pro 기능입니다.</div>
+    <div class="file-msg" id="fileMsg">📂 .nc · .txt · .tap · .gcode · .cnc · .min 파일 선택 — UTF-8 글자 그대로, 예전 EUC-KR(한글) 파일도 자동 인식</div>
 
     <div class="line-list" id="lineList"></div>
     <textarea id="gcodeInput" spellcheck="false" style="display:none;"></textarea>
@@ -452,7 +497,7 @@
 
     <input type="range" id="stepSlider" min="0" max="0" value="0">
 
-<div class="phase-filter-row" id="phaseFilterRow">
+    <div class="phase-filter-row" id="phaseFilterRow">
       <span class="pf-label">구간 바로 보기</span>
       <button class="pf-btn active" data-phase="all" data-label="전체" type="button">전체</button>
       <button class="pf-btn" data-phase="황삭" data-label="황삭" type="button">황삭</button>
@@ -462,7 +507,7 @@
       <button class="pf-btn" data-phase="드릴" data-label="드릴" type="button">드릴</button>
     </div>
 
-        <div class="ctrl-row">
+    <div class="ctrl-row">
       <button class="btn" id="resetBtn" type="button">⏮ 처음으로</button>
       <button class="btn" id="prevBtn" type="button">◀ 이전</button>
       <button class="btn primary" id="playBtn" type="button">▶ 재생</button>
@@ -542,73 +587,373 @@
       </select>
     </div>
     <div class="field">
-      <label for="material">소재 재질 (Lite · S45C 1종)</label>
+      <label for="material">소재 재질 (P/M/N/K · 10종)</label>
       <select id="material">
-        <option value="S45C" selected>S45C (탄소강)</option>
+        <optgroup label="P · 강">
+          <option value="S45C" selected>S45C (탄소강)</option>
+          <option value="SS400">SS400 (일반강)</option>
+          <option value="SCM440">SCM440 (합금강)</option>
+        </optgroup>
+        <optgroup label="M · 스테인리스">
+          <option value="SUS304">SUS304 (스테인리스)</option>
+          <option value="SUS316">SUS316 (내식 스텐)</option>
+        </optgroup>
+        <optgroup label="N · 비철/플라스틱">
+          <option value="AL6061">AL6061 (알루미늄)</option>
+          <option value="AL7075">AL7075 (두랄루민)</option>
+          <option value="C3604">C3604 (황동)</option>
+          <option value="POM">MC나일론/POM (플라스틱)</option>
+        </optgroup>
+        <optgroup label="K · 주철">
+          <option value="FC250">FC250 (회주철)</option>
+        </optgroup>
       </select>
     </div>
     <div class="field"><label for="apInput">기본 절입량 ap (반경 mm)</label><input type="number" id="apInput" value="2.0" min="0.2" max="8" step="0.1"></div>
   </div>
   <div id="setupAlerts" class="setup-alerts ok" role="status" aria-live="polite">✅ 세팅 경고 없음</div>
-  <div class="tf-hint ok" id="freeCycleNote" style="margin-top:8px;">✅ 홈(G75) · 나사(G76) · 드릴(G74) 가공과 구간 필터(전체 · 황삭 · 정삭 · 홈 · 나사 · 드릴)는 Lite 기본 포함</div>
-  <div class="lock-row" id="lockRow">
-    <span class="lock-row-lbl">🔒 Pro 전용 기능</span>
-    <button class="lock-chip" type="button" data-pro="material">소재 10종 확장</button>
-    <button class="lock-chip" type="button" data-pro="coolant">M08 절삭유 · M07 에어</button>
-    <button class="lock-chip" type="button" data-pro="report">보고서 출력</button>
-  </div>
   <div class="tf-hint" id="matGradeNote" style="margin-top:8px;"></div>
 </section>
 
-<div class="note sources" id="sourcesNote">
-  📚 <b>기준 출처 · 면책</b> — G코드·사이클 문법은 <b>FANUC Series 0i-TF Plus 프로그래밍 매뉴얼(G코드 시스템 A)</b>, 절삭 주속(Vc) 참고값은 <b>ISO 513 피삭재 그룹(P/M/N/K)별 일반 초경 인서트 참고 Vc</b>를 바탕으로 만든 <b>간이 시뮬레이션</b>입니다. 공식 수치가 아니며 기종·파라미터·인서트에 따라 실제와 다를 수 있습니다 — 실제 기계 투입 전 원점·공구 보정·G50·드라이런을 꼭 확인하세요.
+<div class="note">
+  ※ <b>턴뷰 (TurnView)</b> — 화낙(FANUC) CNC 선반 간이 시뮬레이터 · G71/G72/G70 · G74/G75 · G76/G92 · G02/G03(R·I/K) · U/W 증분 · G96/G97 · G41/G42 감지 · 공구 12포지션 터렛 설정(외경 홀더 PCLNR·MWLNR·PRGCR·PDJNR·DVJNR·MTJNR·SDJCR·SVJBR / MGIVR 홈 · KTGFR 스냅링 정밀 홈(최대 깊이 4.5 mm) / SER 나사(5° 릴리프) · TER 2525M-22 대형 피치 탑클램프 나사 / SD 드릴 / 내경 보링 바 4종 세트 S25R·S20Q·S16Q·SNR·SIR·TTIR — 최소 가공 내경 ØDm 간섭 경고 · 팁 재종 P/M/N/K/C(서멧) · 홈 최대 절입 깊이 경고 · 나사 풀/부분 프로파일) · 소재 10종 · 샘플6 긴 환봉 · 완성 도면까지 · 도면/작업 보고서 표제란(인쇄·PDF·PNG) · 소수점 누락 경고와 원클릭 보정 · 커스텀 공구 자유 조합 마법사까지 한 화면에서. <b>무료 공개 · VIEWMAKE</b> — 모든 기능을 처음부터 끝까지 무료로 공개합니다. 실제 기계 투입 전에는 원점·공구 보정·최대 회전수(G50)를 꼭 확인하고 드라이런으로 검증하세요.
 </div>
 
-<!-- ===== Pro 안내 모달 (Lite 잠금 기능 공통 안내 · 결제/외부 링크 없음) ===== -->
-<div class="modal-overlay" id="proModal" aria-hidden="true">
-  <div class="modal-card pro-card" role="dialog" aria-label="턴뷰 Pro 안내">
+<div class="note sources" id="sourcesNote">
+  <b>📚 기준 출처 · 참고 안내 (공식 수치는 아니며 참고용입니다)</b>
+  <ul>
+    <li><b>G코드·사이클 문법</b>: FANUC Series 0i-TF Plus 프로그래밍 매뉴얼(G코드 시스템 A, 2블록 지령 형식: G71/G72/G70/G74/G75/G76/G92, G02/G03, U/W 증분) 규격을 바탕으로 만든 <b>간이 시뮬레이션</b>입니다. 기종·파라미터에 따라 실제 동작과 다를 수 있습니다.</li>
+    <li><b>절삭 주속(Vc)·적정 RPM</b>: N[rpm] = 1000 × Vc[m/min] ÷ (π × D[mm]) (절삭속도 정의식, ISO 3002-1 계열 표기). 화면의 <b>(적정 OOO)</b>과 소재별 <b>참고 Vc 범위</b>는 ISO 513 피삭재 그룹(P/M/N/K)별 <b>일반 ISO 초경 인서트 참고 Vc 범위</b>를 문헌·카탈로그 일반값으로 정리한 참고치입니다 — S45C(P) 180~280, SS400(P) 150~250, SCM440(P) 150~240, SUS304(M) 100~160, SUS316(M) 90~150, AL6061(N) 300~800, AL7075(N) 250~600, C3604(N) 150~400, MC나일론/POM(N) 150~400, FC250(K) 120~220 m/min. (예: S45C는 Korloy ISO 터닝 인서트 카탈로그 SM45C 예시 200~250 m/min·Sandvik Coromant 초경 P1.2 계열 275~320 m/min 대역, SUS304는 Korloy STS304 예시 140 m/min, AL6061은 Sandvik 비철 초경·PCD 고속 권장.) 실제 값은 인서트 재종·코팅·냉각·기계 강성에 따라 달라지므로 <b>인서트 메이커의 절삭 조건표를 우선</b>하세요.</li>
+    <li><b>척 압력</b>: 화면의 적정 범위는 <b>일반 참고치(제조사 사양표 필수 확인)</b>이며 공식 허용치가 아닙니다. 실제 파지력은 척 크기(6/8/10인치)·죠(소프트/하드)·모델·최대 허용 압력(삼천리·키타가와 등 제조사 카탈로그)에 따라 크게 달라집니다.</li>
+    <li><b>노즈 R 참고 계산</b>: 45° 모따기·테이퍼 이론 오차 = R(sinα + cosα − 1)·cosα (α = Z축 기준 테이퍼 반각, 45°에서 0.293×R 반경), 표면 거칠기 이론값 Rt ≈ F² ÷ (8 × R) (ISO 계열 절삭 이론식, F·R 단위 mm → μm 환산). 실제는 인서트·소재·떨림·냉각에 따라 달라지는 이론 참고치입니다.</li>
+    <li><b>절입량 참고 상한</b>(반경): S45C·SS400 4.0 / SCM440 3.5 / SUS304 3.5 / SUS316 3.0 / AL6061·C3604 5.0 / AL7075 4.5 / MC나일론/POM 4.0 / FC250 3.5 mm — 일반 참고 기준이며 인서트 형상·기계 강성에 따라 달라집니다. 초과 시에만 <b>참고 주의</b>를 띄웁니다.</li>
+    <li><b>노즈R 보정(G41/G42)</b>: 프로그램에 G41/G42가 있으면 "보정 활성" 배지로 표시만 하며, 경로 좌표 계산에 보정량을 자동 적용하지는 않습니다(참고 계산창에서 이론 오차 확인).</li>
+    <li><b>ISO 홀더 형번·팁 종류(공구 미리보기 형상)</b>: <b>PCLNR 2525M-12</b>(CNMG 80°·KAPR 95°·LH 28·WF 32·IC 12.7 — Mitsubishi Materials·Sandvik Coromant·Iscar ISO 13399 치수 항목), <b>MWLNR 2525M-08</b>(WNMG 80° 트라이곤·KAPR 95°·WF 32·IC 12.7·B/H 25·LF 150 — Sandvik Coromant·Dormer Pramet 제품 치수), <b>PRGCR 2525M-12</b>(RCMT 원형·KAPR 90°·RCMT 1204 IC 12.7·WF 32·LH 16.7~17.5 — TaeguTec·Mitsubishi Materials), <b>PDJNR 2525M-15</b>(DNMG 55°·KAPR 93°·LH 36), <b>DVJNR 2525M-16</b>(VNMG 35°·KAPR 93°·IC 9.525·LH 36), <b>MTJNR 2525M-16</b>(TNMG 60°·KAPR 93°·TNMG 1604 IC 9.52·LH 34·WF 32 — Iscar·SouthernCut·Gamer), <b>MGIVR 2525-2/-3/-4/-5</b>(홈·절단, 끝자리 숫자 = 날 폭 mm 연동 — Korloy MGT 멀티 그루빙 계열 홀더 표기), <b>SER 2525M-16</b>(60° 나사 16ER·IC 9.525·오프셋 0·LH 25~30·왼쪽 포켓 턱 5° 릴리프 — CERATIZIT·Pramet·Sorma), <b>TER 2525M-22</b>(대형 피치 P≥5 mm 22ER·IC 12.7·상단 검은 탑 클램프·45° 어깨·5° 릴리프 — 실물 도면의 L1/L2/f/f1·45°·5° 치수 참고), <b>KTGFR 2525-1.6 / -2.15</b>(스냅링 정밀 홈·3코너 삼각 얇은 인서트·홈 폭 1.6/2.15 mm·기본 최대 절입 깊이 4.5 mm — KORLOY KTGFR/L 계열 외경 홈 바이트 참고), <b>SD-4~SD-12</b>(118° 트위스트 드릴). 생크는 LF 150 mm 를 파단선으로 축약해 표시합니다.</li>
+    <li><b>내경 보링 바 4종 세트 · ØDm(최소 가공 내경)</b>: <b>S25R-PCLNR 12</b>(CNMG 80°·ØDs 25·ØDm 32)·<b>S20Q-SCLCR 09</b>(CCMT 80°·ØDs 20·ØDm 27) 내경 황삭, <b>S16Q-SVUCR 11</b>(VCMT 35°·ØDs 16·ØDm 20)·<b>S16Q-SDUCR 07</b>(DCMT 55°·ØDs 16·ØDm 22) 내경 정삭, <b>SNR/SIR 0020Q16</b>(16IR 60° 스크류 온·ØDs 20·ØDm 25) 내경 나사, <b>TTIR 25-2/-3</b>(날 폭 2/3 mm·ØDs 25·ØDm 28/30) 내경 홈 — 모두 가로 원통 보링 바이며 초경 보강(버팀목) 도면의 ØDm·ØDs·L1·L2·f·θ·Le 치수 표기와 실물 사진(클램프식·스크류 온·사선 슬릿 홈 바)을 참고한 <b>간이 표현</b>입니다. <b>ØDm</b> 은 바가 들어갈 수 있는 가장 작은 구멍 지름(바 지름 ØDs + 날 돌출 여유)으로, 내경 공구로 <b>X &lt; ØDm</b> 까지 가공하면 <b>⚠ 내경 보링 바 간섭 주의!</b> 경고를 띄웁니다(칩 배출 여유·바 충돌 위험 참고 기준). 실제 ØDm·ØDs·돌출 길이는 홀더 메이커 카탈로그를 확인하세요.</li>
+    <li><b>홈 최대 절입 깊이(날 돌출) · 나사 프로파일</b>: 홈·절단 홀더의 최대 절입 깊이(반경 mm — MGIVR 기본 20 mm · KTGFR 스냅링 홈 기본 4.5 mm)는 <b>참고 기준</b>입니다. G75 나사(홈) 절입이나 G01 홈 절입의 반경 깊이가 이 값을 넘으면 <b>⚠ 홈 홀더 간섭 주의!</b> 경고를 띄웁니다. 나사의 <b>풀 프로파일(산 꼭대기까지 절삭)</b> / <b>부분 프로파일(산·골만 절삭)</b> 구분과, 피치 P≥5.0 mm 대형 피치에 SER 2525M-16 소형 홀더가 설정된 경우의 <b>참고 주의</b> 경고(TER 2525M-22 탑클램프 권장)는 일반 카탈로그 상식을 정리한 참고 표현이며 실제 인서트 형상·홀더 사양을 확인하세요.</li>
+    <li><b>팁 재종(피삭재용 P/M/N/C/K)</b>: ISO 513 적용 그룹 표기 — P 강용(노란/황금 TiN·CVD 코팅), M 스테인리스용(다크 브론즈·보라빛 PVD), N 알루미늄·비철용(밝은 은색 비코팅 경면 초경·PCD 느낌), <b>C 서멧(Cermet·고속 정삭·거울면용)</b>(은빛/메탈릭 샴페인 실버 — 강 P·주철 K 고속 정삭 참고), K 주철용(차콜 그레이 코팅)을 색으로 구분한 <b>참고 표현</b>입니다. 실제 재종(예: KC5025·GC4325 등)은 메이커 카탈로그를 확인하세요.</li>
+    <li><b>도면 끝단 Ø·C·R 치수</b>: 최종 깎임 형상(0.5 mm 격자)에서 경사 |Δr|≈|Δz|(45°)이고 경사 길이 1.5 mm 이상인 구간을 모따기 C 로, 끝면(Z=0)에서 시작하면 그 시작 지름 Ø 를 함께 표기합니다. 원호 R 은 실제 파싱된 G02/G03 원호의 반지름(r) 중 최종 윤곽 위에 있는 원호만 표기합니다.</li>
+    <li><b>회전 방향(M03/M04/M05) · 절삭유·에어(M07/M08/M09)</b>: 프로그램의 M03(정회전)·M04(역회전)·M05(정지), M08(절삭유 ON)·M07(에어/미스트 ON)·M09(OFF)를 추적해 배지로 표시합니다. M07 에어·미스트와 M08 절삭유 표기는 기계 제조사·파라미터에 따라 다를 수 있으니 실제 기계의 M코드 표를 확인하세요.</li>
+    <li><b>화낙 소수점 누락 경고(v4.0)</b>: FANUC 0i 계열 매뉴얼의 소수점 입력 규칙(주소 X·Z·U·W·R·I·K·Q 등에 소수점을 생략하면 최소 입력 단위로 해석될 수 있음 — 예: X50 → 0.050 mm)을 참고한 <b>간이 경고</b>입니다. 파라미터(계산기 방식 소수점 입력·최소 입력 단위)에 따라 해석이 달라질 수 있으니, 프로그램을 적용하기 전에 반드시 기계에서 드라이런으로 확인하세요. G·M·T·S·N·O·P·L·H·D, G04 X/P(드웰), G71~G89 사이클의 Q(마이크론 정수), G98(mm/min)의 F 는 정수 지령이 정상이므로 경고하지 않습니다.</li>
+    <li><b>커스텀 공구 자유 조합(v4.0)</b>: 카탈로그 29종 밖의 유형·홀더 베이스·팁 모양·장착 위치·주절삭각·노즈 R·돌출량 조합을 간이 형상으로 그립니다. 실제 홀더 치수(ISO 13399)·인서트 등급·최대 절입 깊이는 메이커 카탈로그를 확인하세요.</li>
+  </ul>
+</div>
+
+<!-- ===== 공구 설정 모달 ===== -->
+<div class="modal-overlay" id="toolModal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-label="공구 설정">
     <div class="modal-head">
-      <h2>✨ 턴뷰 (TurnView) Pro 안내</h2>
-      <button class="modal-close" id="proModalClose" type="button">✕ 닫기</button>
+      <h2>🛠 공구 설정 (T01~T12 터렛 · 외경/내경)</h2>
+      <button class="modal-close" id="toolModalClose" type="button">✕ 닫기</button>
     </div>
-    <div class="pro-hero">
-      <span class="pro-tag">Pro 정식판 · 추후 출시 예정</span>
-      <span class="pro-tag" id="proContextTag" style="display:none;"></span>
+    <div class="tool-tabs" id="toolTabs">
+      <button class="tool-tab" data-tool="T01" data-side="OD" type="button"><span><span class="dot" id="dotT01"></span>T01 <em class="slot-tag od">외경</em></span><small id="tabSubT01">황삭</small></button>
+      <button class="tool-tab" data-tool="T02" data-side="ID" type="button"><span><span class="dot" id="dotT02"></span>T02 <em class="slot-tag id">내경</em></span><small id="tabSubT02">내경 황삭</small></button>
+      <button class="tool-tab" data-tool="T03" data-side="OD" type="button"><span><span class="dot" id="dotT03"></span>T03 <em class="slot-tag od">외경</em></span><small id="tabSubT03">홈·절단</small></button>
+      <button class="tool-tab" data-tool="T04" data-side="ID" type="button"><span><span class="dot" id="dotT04"></span>T04 <em class="slot-tag id">내경</em></span><small id="tabSubT04">내경 정삭</small></button>
+      <button class="tool-tab" data-tool="T05" data-side="OD" type="button"><span><span class="dot" id="dotT05"></span>T05 <em class="slot-tag od">외경</em></span><small id="tabSubT05">정삭</small></button>
+      <button class="tool-tab" data-tool="T06" data-side="ID" type="button"><span><span class="dot" id="dotT06"></span>T06 <em class="slot-tag id">내경</em></span><small id="tabSubT06">내경 나사</small></button>
+      <button class="tool-tab" data-tool="T07" data-side="OD" type="button"><span><span class="dot" id="dotT07"></span>T07 <em class="slot-tag od">외경</em></span><small id="tabSubT07">나사</small></button>
+      <button class="tool-tab" data-tool="T08" data-side="ID" type="button"><span><span class="dot" id="dotT08"></span>T08 <em class="slot-tag id">내경</em></span><small id="tabSubT08">내경 홈</small></button>
+      <button class="tool-tab" data-tool="T09" data-side="OD" type="button"><span><span class="dot" id="dotT09"></span>T09 <em class="slot-tag od">외경</em></span><small id="tabSubT09">스냅링 홈</small></button>
+      <button class="tool-tab" data-tool="T10" data-side="OD" type="button"><span><span class="dot" id="dotT10"></span>T10 <em class="slot-tag od">외경</em></span><small id="tabSubT10">대형 나사</small></button>
+      <button class="tool-tab" data-tool="T11" data-side="ID" type="button"><span><span class="dot" id="dotT11"></span>T11 <em class="slot-tag id">내경</em></span><small id="tabSubT11">드릴</small></button>
+      <button class="tool-tab" data-tool="T12" data-side="ID" type="button"><span><span class="dot" id="dotT12"></span>T12 <em class="slot-tag id">내경</em></span><small id="tabSubT12">내경 정삭</small></button>
     </div>
-    <p class="pro-lead">지금 보고 계신 <b>턴뷰 (TurnView) Lite</b>는 G71/G70 황삭·정삭, 홈(G75)·나사(G76)·드릴(G74) 가공, 전체 구간 필터, 충돌 경고, 공구 경로 애니메이션을 무료로 체험하는 맛보기판입니다. 아래 기능은 <b>턴뷰 Pro</b>에서 열립니다.</p>
-    <ul class="pro-list">
-      <li><span class="lock-badge">🔒 Pro</span><b>📐 완성 도면 보기 (2D 단면도)</b><span>최종 깎임 형상에서 자동 추출한 치수(Ø·C·R)·공구 목록·프로그램 요약 단면 도면</span></li>
-      <li><span class="lock-badge">🔒 Pro</span><b>🛠 공구 상세 설정</b><span>ISO 홀더 29종(내경 보링 바 4종 세트 8형번·SDJCR/SVJBR·TER 대형 나사·KTGFR 스냅링 홈 포함) · 팁 13종 · 재종 P/M/N/K/C(서멧) · 장착 방향(RH/LH/N) · 터렛 12포지션(외경 1·3·5·7·9·10 / 내경 2·4·6·8·11·12) · 최소 가공 내경 ØDm 간섭 경고 · 홈 최대 절입 깊이 · 나사 풀/부분 프로파일 · 노즈 R 보정 참고 계산</span></li>
-      <li><span class="lock-badge">🔒 Pro</span><b>📂 파일 불러오기 (.nc/.txt)</b><span>.nc · .txt · .tap · .gcode · .cnc 파일을 불러와 바로 분석 (EUC-KR 자동 인식)</span></li>
-      <li><span class="lock-badge">🔒 Pro</span><b>🧱 소재 10종 확장</b><span>S45C · SS400 · SCM440 · SUS304 · SUS316 · AL6061 · AL7075 · C3604 · POM · FC250 — 소재별 참고 Vc·절입 상한</span></li>
-      <li><span class="lock-badge">🔒 Pro</span><b>💧 M08 절삭유 · M07 에어/미스트</b><span>프로그램의 M08/M07/M09 상태 배지와 절삭유·에어 이펙트</span></li>
-      <li><span class="lock-badge">🔒 Pro</span><b>📄 보고서 출력</b><span>가공 시간 · 공구 · 경고 · 치수를 정리한 작업 보고서 출력</span></li>
-      <li><span class="lock-badge">🔒 Pro</span><b>📦 고급 샘플 · 고급 사이클</b><span>G72 단면 황삭 · 긴 파이프 · 긴 환봉(샤프트) 샘플 (나사+홈+원호 풀코스 · 드릴 G74 샘플은 Lite 기본 포함)</span></li>
-    </ul>
-    <div class="pro-foot">
-      <b>추후 출시 예정 · 제작 문의</b> — 정식판 출시 일정과 이용 방법은 추후 안내됩니다. 이 화면에는 결제나 외부 링크가 없습니다.<br>
-      Lite에서도 <b>G71/G70 황삭·정삭 · 홈(G75)·나사(G76)·드릴(G74) 가공 · 전체 구간 필터 · 충돌 경고 · 공구 경로 애니메이션 · 척/가공물/칩 · 소재 S45C</b>는 지금 그대로 무료로 체험할 수 있습니다.
+    <div class="tf-hint" id="turretHint" style="margin:-4px 0 10px;">터렛 12포지션 기본 배정 — <b>외경(세로 생크)</b> 1·3·5·7·9·10번 / <b>내경(가로 원통 보링 바)</b> 2·4·6·8·11·12번 · 슬롯별 도구는 언제든 바꿀 수 있어요.</div>
+
+    <div class="tool-body">
+      <div>
+        <canvas id="toolPreview"></canvas>
+        <div class="preview-cap" id="previewCap">확대 미리보기</div>
+      </div>
+      <div class="tool-fields" id="toolFieldsWrap">
+        <div class="tf-row">
+          <label for="tfType">공구 종류</label>
+          <select id="tfType">
+            <option value="rough">황삭 (바이트)</option>
+            <option value="finish">정삭 (바이트)</option>
+            <option value="groove">홈·절단 (사각)</option>
+            <option value="thread">나사 (60° 삼각)</option>
+            <option value="drill">드릴 (센터)</option>
+          </select>
+        </div>
+        <div class="tf-row" id="tfModelWrap">
+          <label for="tfModel">ISO 형번</label>
+          <select id="tfModel">
+            <optgroup label="외경 황삭·다용도 (KAPR 95°)">
+              <option value="PCLNR 2525M-12">PCLNR 2525M-12 · CNMG 80°</option>
+              <option value="MWLNR 2525M-08">MWLNR 2525M-08 · WNMG 80°</option>
+              <option value="PRGCR 2525M-12">PRGCR 2525M-12 · RCMT 원형</option>
+            </optgroup>
+            <optgroup label="외경 정삭·프로파일 (KAPR 93°)">
+              <option value="PDJNR 2525M-15">PDJNR 2525M-15 · DNMG 55°</option>
+              <option value="DVJNR 2525M-16">DVJNR 2525M-16 · VNMG 35°</option>
+              <option value="MTJNR 2525M-16">MTJNR 2525M-16 · TNMG 60°</option>
+              <option value="SDJCR 2525M-11">SDJCR 2525M-11 · DCMT 55° (외경 정삭)</option>
+              <option value="SVJBR 2525M-16">SVJBR 2525M-16 · VCMT 35° (외경 정삭)</option>
+            </optgroup>
+            <optgroup label="홈·절단 (날 폭 연동)">
+              <option value="MGIVR 2525-2">MGIVR 2525-2 · 홈 폭 2 mm</option>
+              <option value="MGIVR 2525-3">MGIVR 2525-3 · 홈 폭 3 mm</option>
+              <option value="MGIVR 2525-4">MGIVR 2525-4 · 홈 폭 4 mm</option>
+              <option value="MGIVR 2525-5">MGIVR 2525-5 · 홈 폭 5 mm</option>
+            </optgroup>
+            <optgroup label="스냅링 정밀 홈 (KTGFR · 최대 깊이 4.5 mm)">
+              <option value="KTGFR 2525-1.6">KTGFR 2525-1.6 · 스냅링 홈 폭 1.6 mm</option>
+              <option value="KTGFR 2525-2.15">KTGFR 2525-2.15 · 스냅링 홈 폭 2.15 mm</option>
+            </optgroup>
+            <optgroup label="나사 (60°)">
+              <option value="SER 2525M-16">SER 2525M-16 · 16ER 나사 60° (5° 릴리프)</option>
+              <option value="TER 2525M-22">TER 2525M-22 · 22ER 대형 피치(P≥5mm) 탑클램프</option>
+            </optgroup>
+            <optgroup label="내경 황삭 (가로 원통 보링 바 · ØDm)">
+              <option value="S25R-PCLNR 12">S25R-PCLNR 12 · ØDs 25 · ØDm 32 · CNMG 80°</option>
+              <option value="S20Q-SCLCR 09">S20Q-SCLCR 09 · ØDs 20 · ØDm 27 · CCMT 80°</option>
+            </optgroup>
+            <optgroup label="내경 정삭 (가로 원통 보링 바 · ØDm)">
+              <option value="S16Q-SVUCR 11">S16Q-SVUCR 11 · ØDs 16 · ØDm 20 · 35°</option>
+              <option value="S16Q-SDUCR 07">S16Q-SDUCR 07 · ØDs 16 · ØDm 22 · 55°</option>
+            </optgroup>
+            <optgroup label="내경 나사 (가로 원통 보링 바 · 16IR 60°)">
+              <option value="SNR 0020Q16">SNR 0020Q16 · ØDs 20 · ØDm 25 · 16IR 스크류 온</option>
+              <option value="SIR 0020Q16">SIR 0020Q16 · ØDs 20 · ØDm 25 · 16IR 스크류 온</option>
+            </optgroup>
+            <optgroup label="내경 홈 (가로 원통 보링 바 · TTIR)">
+              <option value="TTIR 25-2">TTIR 25-2 · 홈 폭 2 mm · ØDs 25 · ØDm 28</option>
+              <option value="TTIR 25-3">TTIR 25-3 · 홈 폭 3 mm · ØDs 25 · ØDm 30</option>
+            </optgroup>
+            <optgroup label="드릴 (118° 트위스트)">
+              <option value="SD-4">SD-4 · Ø4 mm</option>
+              <option value="SD-6">SD-6 · Ø6 mm</option>
+              <option value="SD-8">SD-8 · Ø8 mm</option>
+              <option value="SD-10">SD-10 · Ø10 mm</option>
+              <option value="SD-12">SD-12 · Ø12 mm</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="tf-row" id="tfInsertWrap">
+          <label for="tfInsert">팁 종류</label>
+          <select id="tfInsert">
+            <option value="CNMG 80°">CNMG 80° · 마름모 (80°)</option>
+            <option value="CCMT 80°">CCMT 80° · 마름모 (80°) · 내경 황삭</option>
+            <option value="WNMG 80°">WNMG 80° · 트라이곤 6코너</option>
+            <option value="DNMG 55°">DNMG 55° · 마름모 (55°)</option>
+            <option value="VNMG 35°">VNMG 35° · 뾰족 마름모 (35°)</option>
+            <option value="DCMT 55°">DCMT 55° · 마름모 (55°) · SDJCR/내경 정삭</option>
+            <option value="VCMT 35°">VCMT 35° · 뾰족 마름모 (35°) · SVJBR/내경 정삭</option>
+            <option value="TNMG 60°">TNMG 60° · 삼각 (60°)</option>
+            <option value="RCMT 원형">RCMT 원형 · 둥근 원형 (곡면·모방)</option>
+            <option value="홈 사각">홈 사각 · 평날</option>
+            <option value="스냅링 홈 삼각">스냅링 홈 삼각 · 3코너 정밀 홈</option>
+            <option value="나사 60°">나사 60° · 삼각 나사</option>
+            <option value="드릴 118°">드릴 118° · 트위스트 드릴</option>
+          </select>
+        </div>
+        <div class="tf-row" id="tfGradeWrap">
+          <label for="tfGrade">팁 재종 (피삭재용)</label>
+          <select id="tfGrade">
+            <option value="P">P 강용 · 노란/황금 TiN·CVD 코팅</option>
+            <option value="M">M 스테인리스용 · 다크 브론즈/보라빛 PVD</option>
+            <option value="N">N 알루미늄용 · 밝은 은색 비코팅 경면 초경/PCD</option>
+            <option value="K">K 주철용 · 차콜 그레이 코팅</option>
+            <option value="C">C 서멧 (고속 정삭·거울면용)</option>
+          </select>
+        </div>
+        <div class="tf-hint" id="tfGradeNote"></div>
+        <div class="tf-hint" id="tfModelHint">형번을 고르면 맞는 <b>팁 종류</b>가 자동 선택되고, 팁 종류를 바꾸면 호환 <b>형번·진입각·미리보기 인서트 모양</b>이 즉시 바뀝니다.</div>
+        <div class="tf-row" id="tfHandWrap">
+          <label for="tfHand">장착 방향</label>
+          <select id="tfHand">
+            <option value="RH">오른손 RH (기본 · 팁이 척 쪽)</option>
+            <option value="LH">왼손 LH (팁이 심압대 쪽)</option>
+            <option value="N">중립 N (가운데 · 좌우 대칭)</option>
+          </select>
+        </div>
+        <div class="tf-hint" id="tfHandHint">장착 자세: 외경 바이트(황삭·정삭·홈·나사)는 <b>세로 생크</b>(터렛 위→아래 → 외경 슬롯 1·3·5·7·9·10번), 내경 보링 바·드릴은 <b>가로 원통</b>(심압대→척 → 내경 슬롯 2·4·6·8·11·12번) — 슬롯 번호별 도구는 자유롭게 바꿔도 됩니다.</div>
+        <div class="tf-row" id="tfAngleWrap" style="display:none;">
+          <label for="tfAngle">인서트 각 (형상)</label>
+          <select id="tfAngle">
+            <option value="80">80° · CNMG</option>
+            <option value="55">55° · DNMG</option>
+            <option value="35">35° · VNMG</option>
+          </select>
+        </div>
+        <div class="tf-row" id="tfNoseWrap">
+          <label for="tfNose">노즈 R (mm)</label>
+          <select id="tfNose">
+            <option value="0.2">0.2 mm</option>
+            <option value="0.4">0.4 mm</option>
+            <option value="0.8">0.8 mm</option>
+            <option value="1.2">1.2 mm</option>
+          </select>
+        </div>
+        <div class="tf-row" id="tfGrooveWrap">
+          <label for="tfGroove">홈 폭 (mm)</label>
+          <select id="tfGroove">
+            <option value="1.6">1.6 mm · 스냅링(KTGFR)</option>
+            <option value="2">2 mm</option>
+            <option value="2.15">2.15 mm · 스냅링(KTGFR)</option>
+            <option value="3">3 mm</option>
+            <option value="4">4 mm</option>
+            <option value="5">5 mm</option>
+          </select>
+        </div>
+        <div class="tf-row" id="tfGrooveDepthWrap" style="display:none;">
+          <label for="tfGrooveDepth">최대 절입 깊이 (날 돌출, mm)</label>
+          <input type="number" id="tfGrooveDepth" min="0.5" max="100" step="0.1" value="20">
+        </div>
+        <div class="tf-hint" id="tfGrooveDepthHint" style="display:none;">홈 홀더 간섭 검사 기준: 날(블레이드)이 홀더에서 돌출된 <b>최대 절입 깊이(반경 mm)</b>. G75 등 홈 절입 깊이가 이 값을 넘으면 <b>⚠ 홈 홀더 간섭 주의!</b> 경고를 띄웁니다 — MGIVR 기본 20 mm · KTGFR 스냅링 홈 기본 4.5 mm.</div>
+        <div class="tf-row" id="tfDmWrap" style="display:none;">
+          <label for="tfDm">최소 가공 내경 ØDm (mm)</label>
+          <input type="number" id="tfDm" min="2" max="500" step="0.5" value="25">
+        </div>
+        <div class="tf-row" id="tfBarDiaWrap" style="display:none;">
+          <label for="tfBarDia">바 지름 ØDs (mm)</label>
+          <input type="number" id="tfBarDia" min="4" max="100" step="0.5" value="20">
+        </div>
+        <div class="tf-row" id="tfBarOverhangWrap" style="display:none;">
+          <label for="tfBarOverhang">돌출 길이 (참고, mm)</label>
+          <input type="number" id="tfBarOverhang" min="20" max="500" step="5" value="150">
+        </div>
+        <div class="tf-hint" id="tfBoreHint" style="display:none;">내경 보링 바 간섭 검사 기준: <b>최소 가공 내경 ØDm</b> = 이 바가 들어갈 수 있는 가장 작은 구멍 지름(바 지름 ØDs + 날 돌출 여유). 프로그램이 내경 공구로 <b>X &lt; ØDm</b> 까지 가공하면 <b>⚠ 내경 보링 바 간섭 주의!</b> 경고를 띄웁니다 — 칩 배출 여유·바 충돌 위험.</div>
+        <div class="tf-row" id="tfThreadProfWrap" style="display:none;">
+          <label for="tfThreadProf">나사 프로파일</label>
+          <select id="tfThreadProf">
+            <option value="full">풀 프로파일 (산 꼭대기까지 절삭)</option>
+            <option value="partial">부분 프로파일 (산·골만 절삭)</option>
+          </select>
+        </div>
+        <div class="tf-hint" id="tfThreadProfHint" style="display:none;">나사 프로파일: <b>풀 프로파일(산 꼭대기까지 절삭)</b>은 외경·골지름을 한 번에 마무리 · <b>부분 프로파일(산·골만 절삭)</b>은 산·골만 파고 외경은 별도 정삭 (대형 피치 P≥5 mm 는 TER 2525M-22 탑클램프 홀더 권장).</div>
+        <div class="tf-row" id="tfDrillWrap">
+          <label for="tfDrill">드릴 지름 (표시)</label>
+          <select id="tfDrill">
+            <option value="4">4 mm</option>
+            <option value="6">6 mm</option>
+            <option value="8">8 mm</option>
+            <option value="10">10 mm</option>
+            <option value="12">12 mm</option>
+          </select>
+        </div>
+        <div class="tool-detail">
+          <div class="big" id="toolInsert">CNMG 80°</div>
+          <div id="toolSpec" style="font-weight:700; margin-top:2px;">노즈 R 0.8 mm</div>
+          <div class="desc" id="toolDesc">—</div>
+        </div>
+
+        <div class="calc-box">
+          <div class="calc-title">📐 노즈 R 보정 참고 계산</div>
+          <div class="tf-row">
+            <label for="tfT">가상 인선 방향 (T)</label>
+            <select id="tfT">
+              <option value="3" selected>T3 · 일반 외경 (기본)</option>
+              <option value="2">T2 · 내경</option>
+              <option value="4">T4 · 외경 (반대 방향)</option>
+              <option value="0">T0 · 노즈 중심 (보정 없음)</option>
+            </select>
+          </div>
+          <div class="tf-row">
+            <label for="tfFeed">정삭 이송 F (mm/rev)</label>
+            <input type="number" id="tfFeed" min="0.02" max="0.6" step="0.01" value="0.12">
+          </div>
+          <div id="calcOut">—</div>
+        </div>
+      </div>
     </div>
+
+    <!-- v4.0: 공구 자유 조합 마법사 (커스텀 공구 등록) -->
+    <div class="cw-toggle-row">
+      <button class="cw-open-btn" id="cwOpenBtn" type="button">＋ 커스텀 공구 (자유 조합 마법사)</button>
+      <span class="cw-toggle-hint">카탈로그 29종 외에 홀더·팁·장착 위치·각도·돌출량을 직접 조합해 <b id="cwSlotLabel">T01</b> 슬롯에 저장</span>
+    </div>
+    <div class="custom-panel" id="cwPanel" style="display:none;">
+      <div class="cw-head">
+        <b>🛠 공구 자유 조합 마법사</b>
+        <span class="cw-sub">값을 바꾸면 왼쪽 미리보기가 바로 바뀝니다 — 원하는 조합을 <b id="cwSlotLabel2">T01</b> 슬롯에 저장하세요.</span>
+      </div>
+      <div class="cw-grid">
+        <div class="tf-row"><label for="cwSide">유형</label><select id="cwSide"><option value="OD">외경 (OD)</option><option value="ID">내경 (ID)</option></select></div>
+        <div class="tf-row"><label for="cwBase">홀더 베이스</label><select id="cwBase"><option value="square">단순 사각 홀더 (세로 생크)</option><option value="bar">원통 보링바 (가로 원통 바)</option></select></div>
+        <div class="tf-row"><label for="cwTip">팁(인서트) 모양</label><select id="cwTip">
+          <option value="CNMG">마름모 80° (CNMG)</option>
+          <option value="DNMG">마름모 55° (DNMG)</option>
+          <option value="VNMG">마름모 35° (VNMG)</option>
+          <option value="TNMG">삼각 60° (TNMG)</option>
+          <option value="RCMT">원형 (RCMT)</option>
+          <option value="MGMN">홈 (MGMN)</option>
+          <option value="ER">나사 60° (ER/IR)</option>
+        </select></div>
+        <div class="tf-row"><label for="cwMount">장착 위치</label><select id="cwMount">
+          <option value="front">앞쪽 (RH · 팁이 척 쪽)</option>
+          <option value="mid">중간 (N · 좌우 대칭)</option>
+          <option value="rear">뒤쪽 (LH · 팁이 심압대 쪽)</option>
+        </select></div>
+        <div class="tf-row"><label for="cwLead">각도 · 주절삭각 (°)</label><input type="number" id="cwLead" min="45" max="110" step="1" value="95"></div>
+        <div class="tf-row"><label for="cwNose">노즈 R (mm)</label><input type="number" id="cwNose" min="0.05" max="2" step="0.05" value="0.8"></div>
+        <div class="tf-row"><label for="cwProtrude">돌출량 (mm)</label><input type="number" id="cwProtrude" min="0.5" max="20" step="0.5" value="7"></div>
+        <div class="tf-row" id="cwGrooveWrap" style="display:none;"><label for="cwGrooveW">홈 날 폭 (mm)</label><input type="number" id="cwGrooveW" min="1" max="8" step="0.5" value="3"></div>
+        <div class="tf-row"><label for="cwGrade">재종</label><select id="cwGrade">
+          <option value="P">P · 강용 (노란/황금 TiN·CVD)</option>
+          <option value="M">M · 스테인리스용 (다크 브론즈·보라빛 PVD)</option>
+          <option value="N">N · 알루미늄용 (밝은 은색 비코팅)</option>
+          <option value="K">K · 주철용 (차콜 그레이)</option>
+          <option value="C">C · 서멧 (고속 정삭·거울면)</option>
+        </select></div>
+        <div class="tf-row"><label for="cwName">표시 이름</label><input type="text" id="cwName" maxlength="28" placeholder="예: 커스텀 CNMG 외경 황삭"></div>
+      </div>
+      <div class="cw-hint" id="cwHint">돌출량 = 날끝이 홀더 몸체 밖으로 나온 거리 (단순 사각 홀더 기본 7 mm · 원통 보링바 기본 2.5 mm). 원통 보링바는 내경(보링) 기준으로 그려지며 ØDm = 바 지름 + 2×돌출량 으로 자동 계산됩니다. 홈(MGMN)은 날 폭이, 나사(ER/IR)는 60° <b>E</b> 인서트가 적용됩니다.</div>
+      <div class="cw-foot">
+        <button class="btn" id="cwCancelBtn" type="button">취소</button>
+        <button class="btn primary" id="cwApplyBtn" type="button">✅ T01 슬롯에 적용</button>
+      </div>
+    </div>
+
     <div class="modal-foot">
-      <button class="btn primary" id="proModalOk" type="button">Lite 계속 체험하기</button>
+      <button class="btn primary" id="toolApplyBtn" type="button">적용하고 닫기</button>
     </div>
   </div>
 </div>
+
+<!-- ===== 완성 도면 · 작업 보고서 모달 (v4.0) ===== -->
+<div class="modal-overlay" id="bpModal" aria-hidden="true">
+  <div class="modal-card bp" role="dialog" aria-label="완성 도면 작업 보고서">
+    <div class="modal-head">
+      <h2 style="color:#14213d;">📐 완성 도면 · 작업 보고서 (표제란)</h2>
+      <div class="bp-actions">
+        <button class="bp-btn primary" id="bpPrintBtn" type="button">🖨 인쇄 / PDF 저장</button>
+        <button class="bp-btn" id="bpPngBtn" type="button">⬇ PNG 이미지 저장</button>
+        <button class="modal-close" id="bpClose" type="button">✕ 닫기</button>
+      </div>
+    </div>
+    <div class="bp-report-fields" id="bpReportFields">
+      <div class="fld"><label for="bpDate">날짜</label><input type="date" id="bpDate"></div>
+      <div class="fld"><label for="bpTime">시간</label><div class="bp-time-row"><input type="time" id="bpTime"><button type="button" id="bpTimeNow" title="현재 시각으로 갱신">🔄 현재</button></div></div>
+      <div class="fld"><label for="bpWorker">작업자</label><input type="text" id="bpWorker" placeholder="이름 / 사번" maxlength="24"></div>
+      <div class="fld"><label for="bpPartNo">품번 / 도번</label><input type="text" id="bpPartNo" placeholder="예: TV-1004-A" maxlength="28"></div>
+      <div class="fld wide"><label for="bpPartName">품명</label><input type="text" id="bpPartName" placeholder="예: 샤프트 Ø40×220" maxlength="40"></div>
+      <div class="fld"><label for="bpQty">수량 (EA)</label><input type="number" id="bpQty" min="1" max="99999" step="1" value="1"></div>
+      <div class="fld"><label for="bpMat">소재 (현재 선택 소재 자동 연동)</label><input type="text" id="bpMat" readonly></div>
+      <div class="fld wide4"><label for="bpNote">비고 / 특이사항</label><input type="text" id="bpNote" placeholder="예: 좌표 소수점 확인 · 2차 공정 후 검사" maxlength="80"></div>
+    </div>
+    <div class="bp-sheet-wrap"><canvas id="bpCanvas"></canvas></div>
+    <div class="bp-note"><b>※ 본 도면·시뮬레이션은 참고용 1차 확인 자료입니다. 실제 가공 전 공구 오프셋·원점·싱글 블록 확인 필수 (VIEWMAKE)</b> — 간이 도면입니다(실제 공차·표면거칠기·재질 사양은 별도 확인). 표제란 입력은 도면에 바로 반영되며, <b>인쇄 / PDF 저장</b>은 A4 가로 1장으로 출력됩니다. 치수는 시뮬레이션의 최종 깎임 형상(0.5mm 격자)에서 자동 추출했습니다.</div>
+  </div>
+</div>
+
+<!-- v4.0: 인쇄 전용 — window.print() 시 이 이미지 하나만 A4 가로 1장으로 출력 -->
+<div id="bpPrintArea" aria-hidden="true"><img id="bpPrintImg" alt="턴뷰 작업 도면 보고서"></div>
 
 <script>
 // =====================================================================
 //  화낙 CNC 선반 시뮬레이터 v3
 //  - G71/G72/G70, G74/G75, G76/G92, G02/G03(R·I/K), U/W 증분, G96/G97
-//  - 공구 4종(T01~T04) 설정 + 노즈R 참고 계산 + 완성 도면
+//  - 공구 12포지션(T01~T12) 설정 + 노즈R 참고 계산 + 완성 도면
 // =====================================================================
 
 var PROF_STEP = 0.5;   // profile 격자 간격(mm)
 var MAX_CHIPS = 60;    // 칩 파티클 상한
 var MAX_PASSES = 120;  // 모든 사이클 반복 상한
 var MAX_MOVES = 18000; // 전체 이동 상한
-// v-Lite: 무료 체험판 모드 (Pro 잠금 기능은 openProModal 안내로 연결)
-var LITE_MODE = true;
-var LITE_SAMPLES = { cycle: true, crash: true, full: true, drill: true };
 
 var TOOL_TYPES = {
   rough:  { label: '황삭',   short: '황삭',    phase: '황삭', color: '#58b4ff', tip: '#f6c90e',
@@ -771,6 +1116,15 @@ function applyModelToDraft(d, m) {
   if (hm.maxDepth !== undefined && (gdWasDefault || (prev && !!prev.snap !== !!hm.snap))) d.grooveDepth = hm.maxDepth;
   // v3.8: 내경 보링 바 형번이면 ØDm·ØDs·돌출 길이를 그 형번 기본값으로
   if (hm.bore) { d.dm = hm.dm; d.barDia = hm.barDia; d.barOverhang = hm.barOverhang; }
+  // v4.0: 커스텀 자유 조합 형번이면 조합 정보 유지, 카탈로그 형번이면 정리
+  if (hm.custom) {
+    var csC = (typeof CUSTOM_TOOLS !== 'undefined' && CUSTOM_TOOLS[m]) ? CUSTOM_TOOLS[m] : null;
+    d.custom = true;
+    d.customName = (csC && csC.name) || d.customName || m;
+    if (csC) d.customSpec = JSON.parse(JSON.stringify(csC));
+  } else {
+    d.custom = false; d.customName = ''; d.customSpec = null;
+  }
   return true;
 }
 function syncModelFromWidth(d) {
@@ -950,18 +1304,6 @@ G00 X100. Z80.
 M05
 M30`,
 
-  crash: `O1002 (척 충돌·급속 진입 테스트)
-G50 S2000
-G96 S160 M03
-T0101 (황삭 바이트)
-G00 X65. Z2.
-G00 X40. Z-20. (위험: 급속으로 소재 충돌!)
-G01 Z-55. F0.25
-G00 X52. Z-70. (위험: 척 죠 구역 간섭!)
-G01 X66.
-G00 X100. Z80.
-M30`,
-
   full: `O1005 (나사 + 홈 + 원호 풀코스: G71 → G70 → G75 홈 → G76 나사)
 G50 S2200
 T0101 (황삭 바이트)
@@ -999,21 +1341,95 @@ G00 X100. Z80.
 M05
 M30`,
 
-  drill: `O1008 (드릴 센터 구멍 — G74 펙 드릴)
+  face: `O1006 (G72 단면 황삭 → G70 정삭)
+G50 S2000
+G96 S170 M03
+T0101 (황삭 바이트)
+G00 X64. Z4.
+G72 W2.0 R0.5 (Z 방향 절입 2.0mm, 퇴피 0.5mm)
+G72 P100 Q200 U0.4 W0.15 F0.22 (X/Z 정삭 여유)
+N100 G00 Z0.
+N110 G01 X54.
+N120 G01 Z-8.
+N130 G01 X44.
+N140 G01 Z-14.
+N150 G01 X30.
+N160 G01 Z-18.
+N170 G01 X24.
+N180 G01 Z-24.
+N200 G01 X18.
+G00 X100. Z80.
+T0505 (정삭 바이트)
+G96 S210 M03
+G00 X64. Z4.
+G70 P100 Q200 F0.12
+G00 X100. Z80.
+M05
+M30`,
+
+  crash: `O1002 (척 충돌·급속 진입 테스트)
 G50 S2000
 G96 S160 M03
 T0101 (황삭 바이트)
-G00 X64. Z2.
-G01 X0. Z0. F0.15 (끝면 정면 가공)
-G00 X64. Z2.
+G00 X65. Z2.
+G00 X40. Z-20. (위험: 급속으로 소재 충돌!)
+G01 Z-55. F0.25
+G00 X52. Z-70. (위험: 척 죠 구역 간섭!)
+G01 X66.
 G00 X100. Z80.
-T1111 (센터 드릴 Ø8)
-G97 S800 M03 (드릴은 고정 회전수 G97!)
-G00 X0. Z3.
-G74 R1.0
-G74 Z-25. Q5000 F0.08 (Ø8 구멍, Z-25까지 5mm씩 펙 드릴)
-G00 Z3.
+M30`,
+
+  pipe: `O1003 (긴 파이프 외경 정삭)
+G50 S1400
+G96 S150 M03
+T0505 (예리한 정삭 팁)
+G00 X64. Z2.
+G01 X58. F0.15
+G01 Z-60. F0.14
+G00 X62. Z2.
+G01 X56.
+G01 Z-60. F0.12
+G00 X64. Z5.
 G00 X100. Z80.
+M05
+M30`,
+
+  shaft: `O1007 (긴 환봉 샤프트 Ø40×220 — 단차·홈·나사·모따기, 돌출 185mm L/D≈4.6)
+G50 S1800
+G96 S170 M03
+M08 (절삭유 ON)
+T0101 (황삭 바이트)
+G00 X44. Z2.
+G71 U1.5 R1.0
+G71 P100 Q200 U0.4 W0.1 F0.22
+N100 G00 X30.
+N110 G01 Z0. F0.15
+N120 G01 X34. Z-2. (끝단 모따기 C2)
+N130 G01 Z-48.
+N140 G01 X36. Z-50. (단차 Ø36)
+N150 G01 Z-108.
+N160 G01 X38. Z-110. (단차 Ø38)
+N170 G01 Z-172.
+N200 G01 X42.
+G00 X100. Z80.
+T0505 (정삭 바이트)
+G96 S220 M03
+G00 X44. Z2.
+G70 P100 Q200 F0.12
+G00 X100. Z80.
+T0303 (홈·절단 바이트, 홈 폭 4mm)
+G97 S500 M03
+G00 X42. Z-28.
+G75 R0.5
+G75 X28. Z-28. P1500 R0.1 F0.06 (Ø34 구간에 홈 Ø28 · 폭 4mm, Z-28~-24)
+G00 X100. Z80.
+T0707 (나사 바이트 60°)
+G97 S450 M03
+G00 X40. Z-82.
+G76 P020060 Q100 R0.05
+G76 X34.16 Z-104. P920 Q350 F1.5 (M36×1.5: 산높이 0.920mm, 첫 절입 0.35mm, 피치 1.5)
+G00 X100. Z80.
+M09 (절삭유 OFF)
 M05
 M30`
 };
@@ -1026,6 +1442,7 @@ var els = {
   gcodeInput: document.getElementById('gcodeInput'),
   tabRun: document.getElementById('tabRun'),
   tabEdit: document.getElementById('tabEdit'),
+  fileInput: document.getElementById('fileInput'),
   fileMsg: document.getElementById('fileMsg'),
   parseBtn: document.getElementById('parseBtn'),
   canvas: document.getElementById('latheCanvas'),
@@ -1070,15 +1487,85 @@ var els = {
   material: document.getElementById('material'),
   apInput: document.getElementById('apInput'),
   matGradeNote: document.getElementById('matGradeNote'),
-  // 헤더 버튼 · Lite 잠금 · Pro 안내 모달
+  // 공구 설정 모달
   toolModalBtn: document.getElementById('toolModalBtn'),
+  toolModal: document.getElementById('toolModal'),
+  toolModalClose: document.getElementById('toolModalClose'),
+  toolTabs: document.getElementById('toolTabs'),
+  toolPreview: document.getElementById('toolPreview'),
+  tfType: document.getElementById('tfType'),
+  tfModel: document.getElementById('tfModel'),
+  tfInsert: document.getElementById('tfInsert'),
+  tfGrade: document.getElementById('tfGrade'),
+  tfGradeNote: document.getElementById('tfGradeNote'),
+  tfHand: document.getElementById('tfHand'),
+  tfAngleWrap: document.getElementById('tfAngleWrap'),
+  tfAngle: document.getElementById('tfAngle'),
+  tfNoseWrap: document.getElementById('tfNoseWrap'),
+  tfNose: document.getElementById('tfNose'),
+  tfGrooveWrap: document.getElementById('tfGrooveWrap'),
+  tfGroove: document.getElementById('tfGroove'),
+  tfGrooveDepthWrap: document.getElementById('tfGrooveDepthWrap'),
+  tfGrooveDepth: document.getElementById('tfGrooveDepth'),
+  tfGrooveDepthHint: document.getElementById('tfGrooveDepthHint'),
+  tfThreadProfWrap: document.getElementById('tfThreadProfWrap'),
+  tfThreadProf: document.getElementById('tfThreadProf'),
+  tfThreadProfHint: document.getElementById('tfThreadProfHint'),
+  tfDrillWrap: document.getElementById('tfDrillWrap'),
+  tfDrill: document.getElementById('tfDrill'),
+  tfDmWrap: document.getElementById('tfDmWrap'),
+  tfDm: document.getElementById('tfDm'),
+  tfBarDiaWrap: document.getElementById('tfBarDiaWrap'),
+  tfBarDia: document.getElementById('tfBarDia'),
+  tfBarOverhangWrap: document.getElementById('tfBarOverhangWrap'),
+  tfBarOverhang: document.getElementById('tfBarOverhang'),
+  tfBoreHint: document.getElementById('tfBoreHint'),
+  tfT: document.getElementById('tfT'),
+  tfFeed: document.getElementById('tfFeed'),
+  calcOut: document.getElementById('calcOut'),
+  toolInsert: document.getElementById('toolInsert'),
+  toolSpec: document.getElementById('toolSpec'),
+  toolDesc: document.getElementById('toolDesc'),
+  previewCap: document.getElementById('previewCap'),
+  toolApplyBtn: document.getElementById('toolApplyBtn'),
+  // 도면 모달
   blueprintBtn: document.getElementById('blueprintBtn'),
-  proInfoBtn: document.getElementById('proInfoBtn'),
-  proModal: document.getElementById('proModal'),
-  proModalClose: document.getElementById('proModalClose'),
-  proModalOk: document.getElementById('proModalOk'),
-  proContextTag: document.getElementById('proContextTag'),
-  fileBtn: document.getElementById('fileBtn')
+  bpModal: document.getElementById('bpModal'),
+  bpCanvas: document.getElementById('bpCanvas'),
+  bpClose: document.getElementById('bpClose'),
+  // v4.0: 도면 보고서 표제란 · 인쇄/PNG
+  bpPrintBtn: document.getElementById('bpPrintBtn'),
+  bpPngBtn: document.getElementById('bpPngBtn'),
+  bpDate: document.getElementById('bpDate'),
+  bpTime: document.getElementById('bpTime'),
+  bpTimeNow: document.getElementById('bpTimeNow'),
+  bpWorker: document.getElementById('bpWorker'),
+  bpPartNo: document.getElementById('bpPartNo'),
+  bpPartName: document.getElementById('bpPartName'),
+  bpQty: document.getElementById('bpQty'),
+  bpMat: document.getElementById('bpMat'),
+  bpNote: document.getElementById('bpNote'),
+  bpPrintImg: document.getElementById('bpPrintImg'),
+  // v4.0: 공구 자유 조합 마법사
+  cwOpenBtn: document.getElementById('cwOpenBtn'),
+  cwPanel: document.getElementById('cwPanel'),
+  cwSlotLabel: document.getElementById('cwSlotLabel'),
+  cwSlotLabel2: document.getElementById('cwSlotLabel2'),
+  cwSide: document.getElementById('cwSide'),
+  cwBase: document.getElementById('cwBase'),
+  cwTip: document.getElementById('cwTip'),
+  cwMount: document.getElementById('cwMount'),
+  cwLead: document.getElementById('cwLead'),
+  cwNose: document.getElementById('cwNose'),
+  cwProtrude: document.getElementById('cwProtrude'),
+  cwGrooveWrap: document.getElementById('cwGrooveWrap'),
+  cwGrooveW: document.getElementById('cwGrooveW'),
+  cwGrade: document.getElementById('cwGrade'),
+  cwName: document.getElementById('cwName'),
+  cwHint: document.getElementById('cwHint'),
+  cwCancelBtn: document.getElementById('cwCancelBtn'),
+  cwApplyBtn: document.getElementById('cwApplyBtn'),
+  toolFieldsWrap: document.getElementById('toolFieldsWrap')
 };
 
 var state = {
@@ -1113,7 +1600,10 @@ var state = {
   progMinZ: 0,
   finishFeed: 0.12,
   phaseFilter: 'all',
-  compInfo: { mode: 'G40', line: -1 }
+  compInfo: { mode: 'G40', line: -1 },
+  dotWarnings: [],          // v4.0: 소수점 누락 경고 (state.warnings 와 별도 — 기존 경고 수·회귀 무손상)
+  report: { date: '', time: '', worker: '', partNo: '', partName: '', qty: '1', note: '' },   // v4.0: 보고서 표제란
+  bpProfile: null           // v4.0: 보고서에 그릴 전체 가공 후 프로파일
 };
 
 // ---------------------------------------------------------------------
@@ -1235,7 +1725,7 @@ function parseTokens(raw) {
     var s = String(raw == null ? '' : raw);
     var clean = s.replace(/\([^)]*\)/g, ' ').replace(/;.*$/, ' ').replace(/%/g, ' ').trim().toUpperCase();
     if (!clean) return { clean: '', list: [], gCodes: [], map: {}, tmap: {} };
-    var re = /([A-Z])([-+]?\d*\.?\d+)/g;
+    var re = /([A-Z])([-+]?(?:\d+\.?\d*|\.\d+))/g;   // v4.0: 끝점 소수점(X64.) 도 숫자 토큰에 포함 → hasDot 정확
     var list = [];
     var mm;
     while ((mm = re.exec(clean)) !== null) {
@@ -1255,6 +1745,100 @@ function parseTokens(raw) {
   } catch (e) {
     return { clean: '', list: [], gCodes: [], map: {}, tmap: {} };
   }
+}
+
+// ---------------------------------------------------------------------
+// v4.0: 화낙 소수점 누락 자동 경고 — X50 → 0.050mm 해석 위험
+//   - 좌표·치수·이송 주소(X·Z·U·W·R·I·K·Q 일부·F)에 소수점 없이 정수만 쓴 토큰을 찾는다.
+//   - G·M·T·S·N·O·P·L·H·D, G04 X/P(드웰), G71~G89 사이클의 Q(마이크론 정수), G98(mm/min)의 F 는 정상 → 오탐 제외
+// ---------------------------------------------------------------------
+var DOT_COORD_ADDRS = { X: 1, Z: 1, U: 1, W: 1, R: 1, I: 1, K: 1 };
+var DOT_CYCLE_G = { 70: 1, 71: 1, 72: 1, 73: 1, 74: 1, 75: 1, 76: 1, 78: 1, 79: 1, 81: 1, 82: 1, 83: 1, 84: 1, 85: 1, 86: 1, 87: 1, 88: 1, 89: 1 };
+function detectDotWarnings(lines) {
+  var out = [];
+  var feedMode = 'G99';
+  for (var li = 0; li < lines.length; li++) {
+    var blk = parseTokens(lines[li]);
+    if (!blk || !blk.list || !blk.list.length) continue;
+    var hasG = {}, gi;
+    for (gi = 0; gi < blk.gCodes.length; gi++) hasG[blk.gCodes[gi]] = 1;
+    if (hasG[98]) feedMode = 'G98';
+    if (hasG[99]) feedMode = 'G99';
+    var isDwell = !!hasG[4];
+    var hasP = blk.map.P !== undefined;
+    var hasCycle = false;
+    for (var ck in DOT_CYCLE_G) { if (hasG[ck]) { hasCycle = true; break; } }
+    var flagged = {}, toks = [], hasEnd = false;
+    for (gi = 0; gi < blk.list.length; gi++) {
+      var tk = blk.list[gi], ch = tk.ch;
+      if (ch === 'M' && (Math.round(tk.val) === 30 || Math.round(tk.val) === 2)) hasEnd = true;
+      if (tk.hasDot) continue;
+      var v = tk.val;
+      if (!Number.isFinite(v) || Math.abs(v - Math.round(v)) > 1e-9) continue;
+      if (v === 0) continue;                         // X0 · Z0 · R0 — 0 은 해석이 같아 경고하지 않는다
+      var rawNum = String(tk.raw === undefined ? tk.val : tk.raw);
+      var risk = '';
+      if (DOT_COORD_ADDRS[ch]) {
+        if (isDwell && ch === 'X') continue;          // G04 X 드웰(초)은 정수 정상
+        risk = ch + rawNum + ' → ' + (Math.abs(v) / 1000).toFixed(3) + 'mm 해석 위험, ' + ch + rawNum + '. 의도?';
+        flagged[ch] = 1;
+      } else if (ch === 'Q') {
+        if (hasP || hasCycle) continue;               // 사이클 Q(마이크론 정수)는 정상
+        risk = ch + rawNum + ' → ' + (Math.abs(v) / 1000).toFixed(3) + 'mm 해석 위험, ' + ch + rawNum + '. 의도?';
+        flagged[ch] = 1;
+      } else if (ch === 'F') {
+        if (feedMode === 'G98') continue;             // G98(mm/min) 정수 F 는 정상
+        var neg = v < 0;
+        var fixedF = 'F' + (neg ? '-' : '') + '0.' + String(Math.abs(v));
+        risk = 'F' + rawNum + ' → G99(mm/rev) 기준 ' + fmtNumShort(v) + ' mm/rev 해석 위험, ' + fixedF + ' 의도?';
+        flagged[ch] = 2;                              // F 는 '0.' 접두 보정 (F25 → F0.25)
+      }
+      if (risk) toks.push(risk);
+    }
+    if (toks.length) {
+      out.push({
+        step: 0, lineIdx: li, dot: true, flagged: flagged, raw: String(lines[li]),
+        msg: '줄 ' + (li + 1) + ': ⚠ 소수점 누락 — ' + toks.join(' · ') + ' — 원문 "' + String(lines[li]).trim() + '"'
+      });
+    }
+    if (hasEnd) break;
+  }
+  return out;
+}
+// 한 줄에서 소수점 누락 주소만 보정한다 — 괄호 주석·세미콜론 주석은 건드리지 않는다
+function applyDotFixLine(raw, flagged) {
+  var s = String(raw == null ? '' : raw);
+  var codeEnd = s.length, lp = s.indexOf('('), sc = s.indexOf(';');
+  if (lp >= 0) codeEnd = Math.min(codeEnd, lp);
+  if (sc >= 0) codeEnd = Math.min(codeEnd, sc);
+  var code = s.slice(0, codeEnd), rest = s.slice(codeEnd);
+  code = code.replace(/([A-Za-z])([+-]?\d+)(?![\d.])(?!\s*\.)/g, function (m, a, num) {
+    var A = a.toUpperCase();
+    if (!flagged || !flagged[A]) return m;
+    if (parseFloat(num) === 0) return m;
+    if (flagged[A] === 2) {                          // F: G99 mm/rev → F25 를 F0.25 로
+      var neg = num.charAt(0) === '-';
+      return a + (neg ? '-0.' : '0.') + num.replace(/^[+-]/, '');
+    }
+    return a + num + '.';                            // X50 → X50.
+  });
+  return code + rest;
+}
+// 알림 목록의 원클릭 보정 버튼 → 해당 줄을 고치고 다시 분석
+function applyDecimalFix(w) {
+  try {
+    if (!w || w.lineIdx === undefined || w.lineIdx < 0) return false;
+    var lines = String(els.gcodeInput.value == null ? '' : els.gcodeInput.value).replace(/\r/g, '').split('\n');
+    if (w.lineIdx >= lines.length) return false;
+    var before = lines[w.lineIdx];
+    var after = applyDotFixLine(before, w.flagged);
+    if (after === before) return false;
+    lines[w.lineIdx] = after;
+    els.gcodeInput.value = lines.join('\n');
+    stopPlay();
+    parseProgram();
+    return true;
+  } catch (e) { return false; }
 }
 
 // ---------------------------------------------------------------------
@@ -2010,6 +2594,7 @@ function parseProgram() {
     state.rawLines = lines;
     state.moves = [];
     state.warnings = [];
+    state.dotWarnings = [];
     state.threads = [];
     state.grooves = [];
     state.holes = [];
@@ -2033,6 +2618,8 @@ function parseProgram() {
       stepBlock(T, blk, idx, lines[idx].trim(), true);
       if (T.ended) break;
     }
+
+    state.dotWarnings = detectDotWarnings(lines);   // v4.0: 소수점 누락 자동 경고 (state.warnings 와 별도 집계)
 
     state.totalDist = T.dist;
     state.estTimeSec = T.time;
@@ -2151,7 +2738,6 @@ function updatePhaseFilterUI() {
     var cnt = {};
     for (var i = 0; i < state.moves.length; i++) { var p = state.moves[i].phase; cnt[p] = (cnt[p] || 0) + 1; }
     for (var b = 0; b < btns.length; b++) {
-      if (btns[b].getAttribute('data-locked') === '1') { btns[b].classList.remove('active'); btns[b].disabled = false; continue; }
       var ph = btns[b].getAttribute('data-phase') || 'all';
       var base = btns[b].getAttribute('data-label') || ph;
       if (ph === 'all') {
@@ -2198,6 +2784,9 @@ function renderLineList() {
     for (var wi = 0; wi < state.warnings.length; wi++) {
       if (state.warnings[wi].lineIdx >= 0) errLines[state.warnings[wi].lineIdx] = true;
     }
+    var dotLines = {};
+    var dwL = state.dotWarnings || [];
+    for (var dwi = 0; dwi < dwL.length; dwi++) { if (dwL[dwi].lineIdx >= 0) dotLines[dwL[dwi].lineIdx] = true; }
     els.lineList.innerHTML = '';
     for (var idx = 0; idx < state.rawLines.length; idx++) {
       var txt = state.rawLines[idx];
@@ -2208,6 +2797,7 @@ function renderLineList() {
       if (isCur) d.classList.add('current');
       if (isWait) { d.classList.add('current'); d.classList.add('start-wait'); }
       if (errLines[idx]) d.classList.add('err');
+      if (dotLines[idx]) d.classList.add('dot-err');
       var badge = '';
       if (isCur) {
         var bs = PHASE_STYLE[curMove.phase] || PHASE_STYLE['황삭'];
@@ -2258,7 +2848,7 @@ function renderSetupAlerts() {
         items.push({ lv: 'bad', text: wm });
       } else if (wm.indexOf('가공물 돌출비 L/D') === 0 || (wm.indexOf('절입 깊이') >= 0 && wm.indexOf('참고 상한') >= 0)
         || wm.indexOf('홈 홀더 간섭 주의!') >= 0 || wm.indexOf('내경 보링 바 간섭 주의!') >= 0 || wm.indexOf('대형 피치 P≥5.0mm') >= 0) {
-        items.push({ lv: 'warn', text: wm });   // Pro: 절입량 ap 초과 · 홈 최대 절입 깊이 초과 · 대형 피치 나사 소형 홀더 참고 주의
+        items.push({ lv: 'warn', text: wm });   // 절입량 ap 초과 (v3.5) · 홈 최대 절입 깊이 초과 · 대형 피치 나사 소형 홀더 참고 주의
       }
     }
     // 소재 ↔ 팁 재종 불일치 안내(matGradeNote 가 warn 일 때만 인라인으로도 표시)
@@ -2296,16 +2886,18 @@ function renderSetupAlerts() {
 function renderAlerts() {
   try {
     els.alertList.innerHTML = '';
-    if (!state.warnings.length) {
+    var dw = state.dotWarnings || [];
+    var total = state.warnings.length + dw.length;
+    if (!total) {
       els.alertBox.classList.remove('alarm');
       els.alertTitle.textContent = '✅ 충돌·간섭·척 압력 검사: 이상 없음';
       els.statusLed.className = 'led';
       els.statusText.textContent = '정상';
     } else {
       els.alertBox.classList.add('alarm');
-      els.alertTitle.textContent = '🚨 경고 ' + state.warnings.length + '건 확인 필요';
+      els.alertTitle.textContent = '🚨 경고 ' + total + '건 확인 필요' + (dw.length ? ' · 소수점 누락 ' + dw.length + '건' : '');
       els.statusLed.className = 'led alarm';
-      els.statusText.textContent = '경고 ' + state.warnings.length + '건';
+      els.statusText.textContent = '경고 ' + total + '건';
       for (var i = 0; i < state.warnings.length; i++) {
         (function (w) {
           var li = document.createElement('li');
@@ -2322,6 +2914,27 @@ function renderAlerts() {
           };
           els.alertList.appendChild(li);
         })(state.warnings[i]);
+      }
+      // v4.0: 소수점 누락 경고 — 클릭 한 번으로 소수점 보정 (파서가 다시 분석)
+      for (var j = 0; j < dw.length; j++) {
+        (function (w) {
+          var li = document.createElement('li');
+          li.className = 'dot-warn';
+          li.textContent = w.msg;
+          li.onclick = function () {
+            if (w.lineIdx >= 0 && els.tabEdit && els.tabEdit.click) { /* 편집 탭에서 바로 확인 가능 */ }
+          };
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dot-fix-btn';
+          btn.textContent = '🔧 소수점 자동 보정';
+          btn.onclick = function (ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            applyDecimalFix(w);
+          };
+          li.appendChild(btn);
+          els.alertList.appendChild(li);
+        })(dw[j]);
       }
     }
     renderSetupAlerts();
@@ -2340,12 +2953,7 @@ function renderInfo() {
     var coolKeyR = cur ? (cur.cool || 'OFF') : (state.coolNow || 'OFF');
     var coolInfoR = COOL_STATE[coolKeyR] || COOL_STATE.OFF;
     state.coolNow = coolKeyR;
-    if (els.runCool) {
-      if (LITE_MODE) {
-        if (coolKeyR !== 'OFF') { els.runCool.className = 'run-dir locked-chip'; els.runCool.textContent = '🔒 ' + coolInfoR.label + ' · Pro'; }
-        else { els.runCool.className = 'run-dir stop locked-chip'; els.runCool.textContent = '🔒 M08 절삭유 · Pro'; }
-      } else { els.runCool.className = 'run-dir ' + coolInfoR.cls; els.runCool.textContent = coolInfoR.label; }
-    }
+    if (els.runCool) { els.runCool.className = 'run-dir ' + coolInfoR.cls; els.runCool.textContent = coolInfoR.label; }
     var cx = cur ? cur.x2 : state.stockDia + 10;
     var cz = cur ? cur.z2 : 20;
     var effDia = Math.max(1, Math.abs(cx));
@@ -2489,8 +3097,8 @@ function infoToolSet(cur) {
     return;
   }
   var tt = TOOL_TYPES[cur.toolType] || TOOL_TYPES.rough;
-  var curTc2 = toolCfgOf(cur.tool);
-  els.infoTool.textContent = cur.tool + ' · ' + (isBoreCfg(curTc2) ? '내경 ' : '') + tt.label;
+  var curTc = toolCfgOf(cur.tool);
+  els.infoTool.textContent = cur.tool + ' · ' + ((curTc && curTc.customName) ? curTc.customName : ((isBoreCfg(curTc) ? '내경 ' : '') + tt.label));
 }
 
 // ---------------------------------------------------------------------
@@ -3749,6 +4357,7 @@ function buildBoreGeom(geom, cfg, modelName, hand) {
     barOverhang: barOverhangOf(cfg), xEnd: xEnd, yTop: yTop, yBot: yBot, rB: rB, tOff: tOff, noseR: safeNum(cfg.noseR, 0.4), lh: hm.lh || 26 };
   if (kind === 'groove') buildBoreGrooveBody(geom, cfg, modelName, hm, info, xEnd, breakX);
   else if (kind === 'thread') buildBoreThreadBody(geom, cfg, modelName, hm, info, xEnd, breakX);
+  else if (hm.roundInsert) buildBoreRoundBody(geom, cfg, modelName, hm, info, xEnd, breakX);   // v4.0: 커스텀 내경 원형(RCMT)
   else buildBoreTurnBody(geom, cfg, modelName, hm, info, xEnd, breakX);
   geom.info = info;
   geom.shape = 'bore';
@@ -3801,6 +4410,29 @@ function buildBoreTurnBody(geom, cfg, modelName, hm, info, xEnd, breakX) {
   }
   info.ins = ins; info.Hc = Hc; info.ic = ic; info.ang = ang; info.lead = lead;
   info.sec = Math.max(0, 180 - lead - ang); info.noseR = ins.r; info.plane = (180 - lead);
+}
+
+// v4.0: 커스텀 내경 원형(RCMT) 보링 바 — 가로 원통 바 + 원형 인서트(거울: 아래로 파묻힘, 윗점이 절삭점) + 중앙 Torx 스크류
+function buildBoreRoundBody(geom, cfg, modelName, hm, info, xEnd, breakX) {
+  var ops = geom.ops;
+  var ic = (hm.ic !== undefined) ? hm.ic : 10;
+  var yTop = info.yTop, rB = info.rB;
+  pushBoreBar(ops, xEnd, yTop, rB, 'steel', breakX);
+  var insBase = buildRoundOutline(ic, false);        // Hc = (R, R) — 이론 절삭점 (0,0)
+  var ins = mirrorInsY(insBase);                     // 거울 → 원 중심 (R, −R), 윗점 (0,0) 이 절삭점
+  ins.round = true; ins.shape = 'round';
+  var Hc = ins.Hc;
+  var R = ins.R;
+  var kRim = 1 + 0.8 / R;
+  var seatPoly = gClipPoly(gScalePts(ins.pts, Hc, kRim), 0, -1, yTop);
+  ops.push({ t: 'poly', pts: seatPoly, fill: '#262e3a', stroke: '#0a0e13', lw: 0.9 });
+  ops.push({ t: 'poly', pts: ins.pts, fill: 'insert', stroke: '#141008', lw: 1.5 });
+  ops.push({ t: 'arc', x: Hc.x, y: Hc.y, r: R - 0.55, a0: 110 * Math.PI / 180, a1: 250 * Math.PI / 180, stroke: 'rgba(255,255,255,.45)', lw: 1.0, minPx: 2.4 });
+  ops.push({ t: 'arc', x: Hc.x, y: Hc.y, r: R - 0.55, a0: -70 * Math.PI / 180, a1: 35 * Math.PI / 180, stroke: 'rgba(255,255,255,.30)', lw: 1.0, minPx: 2.4 });
+  var rs = Math.max(1.1, ic * 0.24);
+  pushTorxScrew(ops, Hc, rs);
+  info.ins = ins; info.Hc = Hc; info.ic = ic; info.ang = 0; info.lead = 90; info.sec = 0; info.noseR = ins.R;
+  info.roundR = ins.R; info.clamp = 'screw'; info.boltC = Hc; info.screwR = rs; info.round = true;
 }
 
 // 내경 나사 — SNR/SIR 0020Q16 (v3.11 실물 <I,N> 인서트 + 인서트에 딱 맞는 좁은 삼각 포켓)
@@ -3902,7 +4534,7 @@ function buildBoreGrooveBody(geom, cfg, modelName, hm, info, xEnd, breakX) {
   info.clamp = 'hexsocket'; info.noseR = 0.2; info.lead = 90; info.sec = 0;
 }
 
-// ---- 내경 보링 바 미리보기 렌더 (Pro 공구 설정 모달 #toolPreview) ----
+// ---- 내경 보링 바 미리보기 렌더 (공구 설정 모달 #toolPreview) ----
 function drawBorePreviewCanvas(ctx, w, h, d, geom, hand, tabKey, tt, gradeInfo) {
   var info = geom.info, b = geom.bounds;
   var padL = 12, padR = 12, topBand = 64, bottomBand = 26;
@@ -4151,7 +4783,8 @@ function paintToolGeom(ctx, geom, overrideColor, px) {
 var _toolGeomCache = {};
 function toolGeomOf(cfg) {
   var c = cfg || {};
-  var key = [c.type, c.angle, c.noseR, c.grooveW, c.drillDia, handOf(c), c.insert || '', c.model || '', c.grade || '', c.grooveDepth || '', c.threadProf || '', c.dm || '', c.barDia || '', c.barOverhang || ''].join('|');
+  var key = [c.type, c.angle, c.noseR, c.grooveW, c.drillDia, handOf(c), c.insert || '', c.model || '', c.grade || '', c.grooveDepth || '', c.threadProf || '', c.dm || '', c.barDia || '', c.barOverhang || ''].join('|') +
+    (c.custom ? ('|' + (c.customName || '') + '|' + JSON.stringify(c.customSpec || {})) : '');   // v4.0: 커스텀 조합 포함
   if (!_toolGeomCache[key]) _toolGeomCache[key] = buildToolGeom(c);
   return _toolGeomCache[key];
 }
@@ -4365,7 +4998,7 @@ function drawFrameInner() {
     var jx = Math.max(4, Math.min(w - jw - 4, xJawFront + 4));
     var jy = 4;
     var pwJ1 = canvasPillWidth(ctx, dirInfo.label);
-    var pwJ2 = canvasPillWidth(ctx, ((LITE_MODE && coolKey !== 'OFF') ? ('🔒 ' + coolInfo.label + ' · Pro') : coolInfo.label));
+    var pwJ2 = canvasPillWidth(ctx, coolInfo.label);
     var topRectsJ = [{ x: 8, y: 6, w: pwJ1, h: 19 }, { x: 8 + pwJ1 + 5, y: 6, w: pwJ2, h: 19 }];
     for (var tj = 0; tj < topRectsJ.length; tj++) {
       if (labelRectsOverlap({ x: jx, y: jy, w: jw, h: jh }, topRectsJ[tj], 2)) { jy = 6 + 19 + 3; break; }
@@ -4546,7 +5179,7 @@ function drawFrameInner() {
     var tlW = ctx.measureText(toolLbl).width + 14, tlH = 18;
     var rsv = rsvLblRects.slice(0);
     var pw1 = canvasPillWidth(ctx, dirInfo.label);
-    var pw2 = canvasPillWidth(ctx, ((LITE_MODE && coolKey !== 'OFF') ? ('🔒 ' + coolInfo.label + ' · Pro') : coolInfo.label));
+    var pw2 = canvasPillWidth(ctx, coolInfo.label);
     rsv.push({ x: 8, y: 6, w: pw1, h: 19 });
     rsv.push({ x: 8 + pw1 + 5, y: 6, w: pw2, h: 19 });
     var baseX = Math.max(4, Math.min(w - tlW - 4, tipX - 4));
@@ -4583,7 +5216,7 @@ function drawFrameInner() {
 
   // v3.4 절삭유(M08) · 에어/미스트(M07) 이펙트 — 절삭 중에만, 팁 근처에 은은하게 (성능 가드: 고정 3~5개)
   state.coolPhase = (state.coolPhase || 0) + (state.playing ? 0.045 : 0.006);
-  if (!LITE_MODE && (coolKey === 'M08' || coolKey === 'M07') && spCur && spCur.mode !== 0) {
+  if ((coolKey === 'M08' || coolKey === 'M07') && spCur && spCur.mode !== 0) {
     var cp = state.coolPhase;
     ctx.save();
     if (coolKey === 'M08') {
@@ -4611,8 +5244,7 @@ function drawFrameInner() {
 
   // v3.4 캔버스 상단 상태 배지 — 회전 방향(M03/M04/M05) · 절삭유/에어(M08/M07/M09)
   var bdW1 = drawCanvasPill(ctx, 8, 6, dirInfo.label, dirInfo.bg, dirInfo.color, dirInfo.border);
-  var coolPillTxt = (LITE_MODE && coolKey !== 'OFF') ? ('🔒 ' + coolInfo.label + ' · Pro') : coolInfo.label;
-  drawCanvasPill(ctx, 8 + bdW1 + 5, 6, coolPillTxt, coolInfo.bg, coolInfo.color, coolInfo.border);
+  drawCanvasPill(ctx, 8 + bdW1 + 5, 6, coolInfo.label, coolInfo.bg, coolInfo.color, coolInfo.border);
 
   // 칩 애니메이션
   for (var ci = state.chips.length - 1; ci >= 0; ci--) {
@@ -4685,7 +5317,1289 @@ function tick() {
 }
 
 // ---------------------------------------------------------------------
-// 진행률 바 있는 분석 실행
+// 공구 설정 모달
+// ---------------------------------------------------------------------
+var toolDraft = null;
+var previewTab = 'T01';
+var toolMeta = { T: '3', feed: 0.12 };
+
+// ---------------------------------------------------------------------
+// v4.0: 공구 자유 조합 마법사 (커스텀 공구 등록) — 카탈로그 29종 밖의 조합을 직접 만들어 슬롯에 저장
+//   - 유형(외경/내경) · 홀더 베이스(사각/원통 보링바) · 팁 모양(7종) · 장착 위치(앞/중간/뒤) ·
+//     주절삭각 · 노즈 R · 돌출량 · 재종 · 표시 이름 → 실시간 미리보기 → 선택한 터렛 슬롯에 저장
+//   - 저장 시 HOLDER_MODELS 에 'CUSTOM-n' 형번을 등록하므로 기존 형상·캔버스 렌더링 파이프라인을 그대로 탄다.
+// ---------------------------------------------------------------------
+var CUSTOM_TIPS = [
+  { id: 'CNMG', label: '마름모 80° (CNMG)',  insert: 'CNMG 80°',  angle: 80, icOD: 12.7,  icID: 9.525, typeOD: 'rough',  typeID: 'rough',  lead: 95 },
+  { id: 'DNMG', label: '마름모 55° (DNMG)',  insert: 'DNMG 55°',  angle: 55, icOD: 12.7,  icID: 9.525, typeOD: 'finish', typeID: 'finish', lead: 93 },
+  { id: 'VNMG', label: '마름모 35° (VNMG)',  insert: 'VNMG 35°',  angle: 35, icOD: 9.525, icID: 6.35,  typeOD: 'finish', typeID: 'finish', lead: 93 },
+  { id: 'TNMG', label: '삼각 60° (TNMG)',    insert: 'TNMG 60°',  angle: 60, icOD: 9.525, icID: 9.525, typeOD: 'finish', typeID: 'finish', lead: 93 },
+  { id: 'RCMT', label: '원형 (RCMT)',        insert: 'RCMT 원형', angle: 0,  icOD: 12.7,  icID: 10,    typeOD: 'finish', typeID: 'finish', lead: 90 },
+  { id: 'MGMN', label: '홈 (MGMN)',          insert: '홈 사각',   angle: 90, icOD: 0,     icID: 0,     typeOD: 'groove', typeID: 'groove', lead: 90 },
+  { id: 'ER',   label: '나사 60° (ER/IR)',   insert: '나사 60°',  angle: 60, icOD: 9.525, icID: 9.525, typeOD: 'thread', typeID: 'thread', lead: 90 }
+];
+var CUSTOM_BAR_DIA = { CNMG: 20, DNMG: 16, VNMG: 16, TNMG: 20, RCMT: 20, MGMN: 25, ER: 20 };
+var CUSTOM_TOOLS = {};
+var customSeq = 0;
+var cwOpen = false, cwSpec = null, cwBackupHm = null;
+
+function customTipOf(id) {
+  for (var i = 0; i < CUSTOM_TIPS.length; i++) if (CUSTOM_TIPS[i].id === id) return CUSTOM_TIPS[i];
+  return CUSTOM_TIPS[0];
+}
+function customMountToHand(m) { return m === 'rear' ? 'LH' : (m === 'mid' ? 'N' : 'RH'); }
+function customHandToMount(h) { return h === 'LH' ? 'rear' : (h === 'N' ? 'mid' : 'front'); }
+function customSideName(s) { return s === 'ID' ? '내경' : '외경'; }
+function customBaseName(b) { return b === 'bar' ? '원통 보링바' : '단순 사각 홀더'; }
+function customMountName(m) { return m === 'rear' ? '뒤쪽 (LH)' : (m === 'mid' ? '중간 (N)' : '앞쪽 (RH)'); }
+function numOr(v, d) { var n = Number(v); return (Number.isFinite(n) && n > 0) ? n : d; }
+
+// 조합 스펙 → HOLDER_MODELS['CUSTOM-n'] 등록 (기존 형상 빌더가 그대로 이 형번을 쓴다)
+function registerCustomTool(spec) {
+  var tip = customTipOf(spec.tip);
+  var base = spec.base === 'bar' ? 'bar' : 'square';
+  var isBore = (base === 'bar');
+  var side = spec.side === 'ID' ? 'ID' : 'OD';
+  var type = isBore ? tip.typeID : tip.typeOD;
+  var lead = Math.max(45, Math.min(110, safeNum(spec.lead, tip.lead)));
+  var ic = isBore ? tip.icID : tip.icOD;
+  var protrude = Math.max(isBore ? 0.5 : 1, Math.min(isBore ? 12 : 20, safeNum(spec.protrude, isBore ? 2.5 : 7)));
+  var hm = { group: '커스텀 공구', custom: true, type: type, insert: tip.insert, angle: tip.angle, lead: lead, ic: ic, off: isBore ? 0 : protrude };
+  if (type === 'groove') { hm.grooveW = Math.max(1, Math.min(8, safeNum(spec.grooveW, 3))); hm.maxDepth = 20; hm.lh = isBore ? 24 : 28; }
+  else if (type === 'thread') { hm.reliefDeg = 5; hm.lh = isBore ? 26 : 25; hm.heavy = false; }
+  else { hm.lh = isBore ? ((type === 'finish') ? 24 : 30) : ((type === 'finish') ? 34 : 28); }
+  if (isBore) {
+    var bd = CUSTOM_BAR_DIA[tip.id] || 20;
+    hm.bore = true;
+    hm.barDia = bd;
+    hm.dm = Math.round((bd + 2 * protrude) * 100) / 100;
+    hm.barOverhang = 150;
+    if (tip.id === 'RCMT') hm.roundInsert = true;    // 내경 원형 보링 바 전용 빌더
+  }
+  HOLDER_MODELS[spec.key] = hm;
+  return hm;
+}
+
+function customSpecToCfg(spec) {
+  var tip = customTipOf(spec.tip);
+  var base = spec.base === 'bar' ? 'bar' : 'square';
+  var isBore = (base === 'bar');
+  var side = spec.side === 'ID' ? 'ID' : 'OD';
+  var type = isBore ? tip.typeID : tip.typeOD;
+  var hm = registerCustomTool(spec);
+  var name = (spec.name && String(spec.name).trim()) ? String(spec.name).trim().slice(0, 28) : ('커스텀 ' + tip.id + ' ' + customSideName(side) + ' ' + customBaseName(base));
+  var nose = Math.max(0.05, Math.min(2.0, numOr(spec.noseR, type === 'finish' ? 0.4 : 0.8)));
+  var cfg = {
+    type: type, model: spec.key, insert: tip.insert, grade: (spec.grade && TIP_GRADES[spec.grade]) ? spec.grade : 'P',
+    noseR: nose,
+    grooveW: (type === 'groove') ? hm.grooveW : 4,
+    angle: tip.angle, drillDia: 8, hand: customMountToHand(spec.mount), grooveDepth: 20, threadProf: 'partial',
+    custom: true, customName: name,
+    customSpec: {
+      key: spec.key, name: name, side: side, base: base, tip: tip.id, mount: (spec.mount === 'rear' || spec.mount === 'mid') ? spec.mount : 'front',
+      lead: hm.lead, noseR: nose,
+      protrude: isBore ? Math.round(((hm.dm - hm.barDia) / 2) * 100) / 100 : hm.off,
+      grooveW: hm.grooveW || 3, grade: (spec.grade && TIP_GRADES[spec.grade]) ? spec.grade : 'P'
+    }
+  };
+  if (isBore) { cfg.dm = hm.dm; cfg.barDia = hm.barDia; cfg.barOverhang = hm.barOverhang; }
+  return cfg;
+}
+
+function wizardValuesFromEls() {
+  var side = (els.cwSide && els.cwSide.value === 'ID') ? 'ID' : 'OD';
+  var base = (els.cwBase && els.cwBase.value === 'bar') ? 'bar' : 'square';
+  var tipId = (els.cwTip && els.cwTip.value) ? els.cwTip.value : 'CNMG';
+  var tip = customTipOf(tipId);
+  var mount = (els.cwMount && els.cwMount.value) ? els.cwMount.value : 'front';
+  var grade = (els.cwGrade && TIP_GRADES[els.cwGrade.value]) ? els.cwGrade.value : 'P';
+  var nm = (els.cwName && els.cwName.value) ? String(els.cwName.value).trim().slice(0, 28) : '';
+  return {
+    key: (cwSpec && cwSpec.key) || ('CUSTOM-' + (customSeq + 1)),
+    name: nm, side: side, base: base, tip: tipId, mount: mount,
+    lead: numOr(els.cwLead && els.cwLead.value, tip.lead),
+    noseR: numOr(els.cwNose && els.cwNose.value, base === 'bar' ? 0.4 : 0.8),
+    protrude: numOr(els.cwProtrude && els.cwProtrude.value, base === 'bar' ? 2.5 : 7),
+    grooveW: numOr(els.cwGrooveW && els.cwGrooveW.value, 3),
+    grade: grade
+  };
+}
+function wizardPreviewCfg() { return customSpecToCfg(wizardValuesFromEls()); }
+
+function addCustomModelOption(key, name) {
+  try {
+    if (!els.tfModel || !els.tfModel.appendChild || typeof document.createElement !== 'function') return;
+    var op = document.createElement('option');
+    op.value = key;
+    op.textContent = '🛠 ' + (name || key) + ' · 커스텀 조합';
+    els.tfModel.appendChild(op);
+  } catch (e) { /* 무시 */ }
+}
+
+function syncWizardVisibility() {
+  try {
+    if (els.cwPanel) els.cwPanel.style.display = cwOpen ? '' : 'none';
+    if (els.toolFieldsWrap) els.toolFieldsWrap.style.display = cwOpen ? 'none' : '';
+    if (els.cwSlotLabel) els.cwSlotLabel.textContent = previewTab;
+    if (els.cwSlotLabel2) els.cwSlotLabel2.textContent = previewTab;
+    if (els.cwApplyBtn) els.cwApplyBtn.textContent = '✅ ' + previewTab + ' 슬롯에 적용';
+    if (els.cwOpenBtn) els.cwOpenBtn.textContent = cwOpen ? '✕ 커스텀 공구 마법사 닫기' : '＋ 커스텀 공구 (자유 조합 마법사)';
+    if (els.cwGrooveWrap) els.cwGrooveWrap.style.display = (cwOpen && els.cwTip && els.cwTip.value === 'MGMN') ? '' : 'none';
+  } catch (e) { /* 무시 */ }
+}
+
+function loadWizardInputs(sp) {
+  if (!sp) return;
+  try {
+    if (els.cwSide) els.cwSide.value = sp.side === 'ID' ? 'ID' : 'OD';
+    if (els.cwBase) els.cwBase.value = sp.base === 'bar' ? 'bar' : 'square';
+    if (els.cwTip) els.cwTip.value = sp.tip || 'CNMG';
+    if (els.cwMount) els.cwMount.value = sp.mount || 'front';
+    if (els.cwLead) els.cwLead.value = String(sp.lead);
+    if (els.cwNose) els.cwNose.value = String(sp.noseR);
+    if (els.cwProtrude) els.cwProtrude.value = String(sp.protrude);
+    if (els.cwGrooveW) els.cwGrooveW.value = String(sp.grooveW || 3);
+    if (els.cwGrade) els.cwGrade.value = sp.grade || 'P';
+    if (els.cwName) els.cwName.value = sp.name || '';
+  } catch (e) { /* 무시 */ }
+}
+
+function openCustomWizard() {
+  try {
+    if (!toolDraft) return;
+    var d = toolDraft[previewTab];
+    var sp = null;
+    if (d && d.custom && d.customSpec) {
+      sp = JSON.parse(JSON.stringify(d.customSpec));
+      sp.noseR = safeNum(d.noseR, sp.noseR);
+      sp.grade = (d.grade && TIP_GRADES[d.grade]) ? d.grade : sp.grade;
+      sp.mount = customHandToMount(handOf(d));
+      if (d.type === 'groove') sp.grooveW = safeNum(d.grooveW, sp.grooveW || 3);
+      sp.name = d.customName || sp.name || '';
+      var hmOld = HOLDER_MODELS[sp.key];
+      if (hmOld && hmOld.bore) sp.protrude = Math.round(((safeNum(d.dm, hmOld.dm) - safeNum(d.barDia, hmOld.barDia)) / 2) * 100) / 100;
+      else if (hmOld && hmOld.off !== undefined) sp.protrude = hmOld.off;
+    } else {
+      var side0 = slotSideOf(previewTab);
+      var tip0 = side0 === 'ID' ? 'DNMG' : 'CNMG';
+      sp = { key: 'CUSTOM-' + (++customSeq), name: '', side: side0, base: side0 === 'ID' ? 'bar' : 'square', tip: tip0, mount: 'front',
+        lead: customTipOf(tip0).lead, noseR: side0 === 'ID' ? 0.4 : 0.8, protrude: side0 === 'ID' ? 2.5 : 7, grooveW: 3, grade: (d && d.grade) || 'P' };
+    }
+    if (!sp.key) sp.key = 'CUSTOM-' + (++customSeq);
+    var exist = HOLDER_MODELS[sp.key];
+    cwBackupHm = exist ? JSON.parse(JSON.stringify(exist)) : null;
+    cwSpec = sp;
+    cwOpen = true;
+    loadWizardInputs(sp);
+    syncWizardVisibility();
+    renderToolModal();
+  } catch (e) { /* 무시 */ }
+}
+
+function closeCustomWizard() {
+  try {
+    if (cwSpec && cwSpec.key && cwBackupHm) HOLDER_MODELS[cwSpec.key] = cwBackupHm;   // 편집 취소 → 원래 조합 복원
+    cwOpen = false; cwSpec = null; cwBackupHm = null;
+    syncWizardVisibility();
+    if (toolDraft) renderToolModal();
+  } catch (e) { /* 무시 */ }
+}
+
+function applyCustomWizard() {
+  try {
+    if (!toolDraft) return false;
+    var v = wizardValuesFromEls();
+    if (!v.key) v.key = 'CUSTOM-' + (++customSeq);
+    var cfg = customSpecToCfg(v);
+    CUSTOM_TOOLS[v.key] = JSON.parse(JSON.stringify(cfg.customSpec));
+    ensureDraft(cfg);
+    toolDraft[previewTab] = cfg;
+    cwOpen = false; cwSpec = null; cwBackupHm = null;
+    syncWizardVisibility();
+    addCustomModelOption(cfg.model, cfg.customName);
+    renderToolModal();
+    return true;
+  } catch (e) { return false; }
+}
+
+function onWizardInput() {
+  try {
+    if (!cwOpen) return;
+    syncWizardVisibility();
+    var wc = wizardPreviewCfg(), wss = wc.customSpec;
+    if (els.previewCap) els.previewCap.textContent = '커스텀 미리보기 → ' + previewTab + ' 슬롯 · ' + wc.customName + ' · ' + customSideName(wss.side) + ' · ' + customBaseName(wss.base) + ' · ' + customMountName(wss.mount) + ' · KAPR ' + wss.lead + '° · 노즈 R ' + wss.noseR + ' mm · 돌출 ' + wss.protrude + ' mm · ' + gradeOf(wss.grade).short;
+    drawToolPreview();
+  } catch (e) { /* 무시 */ }
+}
+
+function insertLabel(d) {
+  if (!d) return '';
+  return insertKeyOf(d);
+}
+
+function openToolModal() {
+  try {
+    if (cwOpen && cwSpec && cwSpec.key && cwBackupHm) HOLDER_MODELS[cwSpec.key] = cwBackupHm;
+    cwOpen = false; cwSpec = null; cwBackupHm = null;
+    toolDraft = JSON.parse(JSON.stringify(toolCfg));
+    for (var dk in toolDraft) ensureDraft(toolDraft[dk]);
+    previewTab = 'T01';
+    toolMeta.T = '3';
+    toolMeta.feed = safeNum(state.finishFeed, 0.12) || 0.12;
+    if (toolMeta.feed < 0.02) toolMeta.feed = 0.12;
+    syncWizardVisibility();
+    els.toolModal.classList.add('open');
+    els.toolModal.setAttribute('aria-hidden', 'false');
+    renderToolModal();
+  } catch (e) { /* 무시 */ }
+}
+function closeToolModal() {
+  try {
+    if (cwOpen && cwSpec && cwSpec.key && cwBackupHm) HOLDER_MODELS[cwSpec.key] = cwBackupHm;
+    cwOpen = false; cwSpec = null; cwBackupHm = null;
+    syncWizardVisibility();
+    els.toolModal.classList.remove('open');
+    els.toolModal.setAttribute('aria-hidden', 'true');
+    toolDraft = null;
+  } catch (e) { /* 무시 */ }
+}
+
+function renderToolModal() {
+  try {
+    if (!toolDraft) return;
+    var d = ensureDraft(toolDraft[previewTab]);
+    var tt = TOOL_TYPES[d.type] || TOOL_TYPES.rough;
+    var ins = INSERT_TYPES[d.insert] || INSERT_TYPES['CNMG 80°'];
+    var g = gradeOf(d.grade);
+    // 탭
+    var tabs = els.toolTabs.querySelectorAll('.tool-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      var key = tabs[i].getAttribute('data-tool');
+      if (key === previewTab) tabs[i].classList.add('active'); else tabs[i].classList.remove('active');
+      var dot = document.getElementById('dot' + key);
+      var sub = document.getElementById('tabSub' + key);
+      if (dot) dot.style.background = insertColorOf(toolCfg[key]);
+      if (sub) sub.textContent = slotSubLabel(key, toolCfg[key]);
+    }
+    // 폼 — v3.4 ISO 형번 · 팁 종류 · 팁 재종
+    els.tfType.value = d.type;
+    if (d.customName) addCustomModelOption(d.model, d.customName);   // v4.0: 커스텀 형번 드롭다운 옵션
+    if (els.tfModel) els.tfModel.value = d.model;
+    if (els.tfInsert) els.tfInsert.value = d.insert;
+    if (els.tfGrade) els.tfGrade.value = d.grade;
+    if (els.tfHand) els.tfHand.value = handOf(d);
+    els.tfAngleWrap.style.display = 'none';
+    var isRoundIns = (ins.shape === 'round');
+    var showNose = (d.type === 'rough' || d.type === 'finish' || d.type === 'thread') && !isRoundIns;
+    els.tfNoseWrap.style.display = showNose ? '' : 'none';
+    els.tfGrooveWrap.style.display = (d.type === 'groove') ? '' : 'none';
+    els.tfGrooveDepthWrap.style.display = (d.type === 'groove') ? '' : 'none';
+    els.tfGrooveDepthHint.style.display = (d.type === 'groove') ? '' : 'none';
+    els.tfThreadProfWrap.style.display = (d.type === 'thread') ? '' : 'none';
+    els.tfThreadProfHint.style.display = (d.type === 'thread') ? '' : 'none';
+    els.tfDrillWrap.style.display = (d.type === 'drill') ? '' : 'none';
+    // v3.8: 내경 보링 바 — ØDm(최소 가공 내경)·ØDs(바 지름)·돌출 길이 입력칸
+    var isBoreD = isBoreCfg(d);
+    els.tfDmWrap.style.display = isBoreD ? '' : 'none';
+    els.tfBarDiaWrap.style.display = isBoreD ? '' : 'none';
+    els.tfBarOverhangWrap.style.display = isBoreD ? '' : 'none';
+    els.tfBoreHint.style.display = isBoreD ? '' : 'none';
+    if (isBoreD) {
+      els.tfDm.value = fmtNumShort(dmOf(d));
+      els.tfBarDia.value = fmtNumShort(barDiaOf(d));
+      els.tfBarOverhang.value = fmtNumShort(barOverhangOf(d));
+    }
+    if (d.type === 'rough' || d.type === 'finish') {
+      if (d.angle === 80 || d.angle === 55 || d.angle === 35) els.tfAngle.value = String(d.angle);
+      els.tfNose.value = String(d.noseR);
+    } else if (d.type === 'thread') {
+      els.tfNose.value = String(d.noseR);
+      els.tfThreadProf.value = threadProfOf(d);
+    } else if (d.type === 'groove') {
+      els.tfGroove.value = fmtNumShort(d.grooveW);
+      els.tfGrooveDepth.value = String(grooveDepthOf(d));
+    } else {
+      els.tfDrill.value = String(d.drillDia || 8);
+    }
+    // 상세
+    els.toolInsert.textContent = previewTab + ' · ' + insertLabel(d) + ' · ' + g.short;
+    if (isBoreD && d.type === 'groove') els.toolSpec.textContent = (d.model || '') + ' · 홈 폭 ' + fmtNumShort(d.grooveW) + ' mm · ØDs ' + fmtNumShort(barDiaOf(d)) + ' mm · ØDm ' + fmtNumShort(dmOf(d)) + ' mm';
+    else if (isBoreD && d.type === 'thread') els.toolSpec.textContent = (d.model || '') + ' · 16IR 60° · ØDs ' + fmtNumShort(barDiaOf(d)) + ' mm · ØDm ' + fmtNumShort(dmOf(d)) + ' mm · ' + (threadProfOf(d) === 'full' ? '풀 프로파일' : '부분 프로파일');
+    else if (isBoreD) els.toolSpec.textContent = (d.model || '') + ' · ØDs ' + fmtNumShort(barDiaOf(d)) + ' mm · ØDm ' + fmtNumShort(dmOf(d)) + ' mm · 진입각 ' + leadOf(d) + '° · 노즈 R ' + Number(d.noseR).toFixed(1) + ' mm';
+    else if (d.type === 'groove') els.toolSpec.textContent = (d.model || '') + ' · 홈 폭 ' + fmtNumShort(d.grooveW) + ' mm · 최대 깊이 ' + fmtNumShort(grooveDepthOf(d)) + ' mm';
+    else if (d.type === 'drill') els.toolSpec.textContent = (d.model || '') + ' · 드릴 Ø' + safeNum(d.drillDia, 8) + ' mm (118°)';
+    else if (isRoundIns) els.toolSpec.textContent = (d.model || '') + ' · 진입각 ' + (ins.lead || 90) + '° · 원형 Ø' + (Number(ins.ic) || 12.7).toFixed(1) + ' mm';
+    else if (d.type === 'thread') els.toolSpec.textContent = (d.model || '') + ' · 60° 삼각 · 노즈 R ' + Number(d.noseR).toFixed(1) + ' mm · ' + (threadProfOf(d) === 'full' ? '풀 프로파일' : '부분 프로파일');
+    else els.toolSpec.textContent = (d.model || '') + ' · 진입각 ' + leadOf(d) + '° · 노즈 R ' + Number(d.noseR).toFixed(1) + ' mm';
+    if (d.custom && d.customName && d.customSpec) els.toolSpec.textContent = '🛠 ' + d.customName + ' · ' + customSideName(d.customSpec.side) + ' · ' + customBaseName(d.customSpec.base) + ' · ' + customMountName(customHandToMount(handOf(d))) + ' · KAPR ' + d.customSpec.lead + '° · 노즈 R ' + Number(d.noseR).toFixed(2) + ' mm · 돌출 ' + d.customSpec.protrude + ' mm' + (isBoreD ? ' · ØDs ' + fmtNumShort(barDiaOf(d)) + ' · ØDm ' + fmtNumShort(dmOf(d)) : '');
+    els.toolDesc.textContent = ins.desc || tt.desc;
+    // 팁 재종 ↔ 소재 안내 한 줄
+    if (els.tfGradeNote) {
+      var mat = MATERIALS[state.material] || MATERIALS.S45C;
+      if (!gradeFitsMat(d.grade, mat.grp)) {
+        els.tfGradeNote.className = 'tf-hint warn';
+        els.tfGradeNote.textContent = '⚠️ ' + mat.short + ' 가공에 ' + g.name + '(' + g.grp + ')용 팁 — ' + mat.grpName + '(' + mat.grp + ')용 팁 권장';
+      } else {
+        els.tfGradeNote.className = 'tf-hint ok';
+        els.tfGradeNote.textContent = '✅ 소재 ' + mat.short + '(' + mat.grp + ') ↔ ' + g.name + '(' + g.grp + ')용 팁 — 일치' + (d.grade === 'C' ? ' (강·주철 고속 정삭)' : '');
+      }
+    }
+    var capSpec = isBoreD ? ('ØDs ' + fmtNumShort(barDiaOf(d)) + ' · ØDm ' + fmtNumShort(dmOf(d)) + ' mm' + (d.type === 'groove' ? ' · 홈 폭 ' + fmtNumShort(d.grooveW) + ' mm' : (d.type === 'thread' ? ' · ' + (threadProfOf(d) === 'full' ? '풀' : '부분') + ' 프로파일' : ' · 노즈 R ' + d.noseR + ' mm'))) :
+      (d.type === 'groove') ? ('홈 폭 ' + fmtNumShort(d.grooveW) + ' mm · 최대 깊이 ' + fmtNumShort(grooveDepthOf(d)) + ' mm') :
+      (d.type === 'drill' ? ('Ø' + (d.drillDia || 8) + ' mm') :
+        (isRoundIns ? ('원형 Ø' + (Number(ins.ic) || 12.7).toFixed(1) + ' mm') : ('노즈 R ' + d.noseR + ' mm' + (d.type === 'thread' ? ' · ' + (threadProfOf(d) === 'full' ? '풀' : '부분') + ' 프로파일' : ''))));
+    if (cwOpen) {
+      var wcc = wizardPreviewCfg(), wss = wcc.customSpec;
+      els.previewCap.textContent = '커스텀 미리보기 → ' + previewTab + ' 슬롯 · ' + wcc.customName + ' · ' + customSideName(wss.side) + ' · ' + customBaseName(wss.base) + ' · ' + customMountName(wss.mount) + ' · KAPR ' + wss.lead + '° · 노즈 R ' + wss.noseR + ' mm · 돌출 ' + wss.protrude + ' mm · ' + g.short;
+    } else {
+      els.previewCap.textContent = previewTab + ' · ' + tt.label + ' · ' + insertLabel(d) + ' · ' + (d.model || '') + ' · ' + g.short + ' · ' + capSpec;
+    }
+    // 노즈R 계산
+    els.tfT.value = toolMeta.T;
+    els.tfFeed.value = String(toolMeta.feed);
+    renderCalcOut();
+    drawToolPreview();
+  } catch (e) { /* 무시 */ }
+}
+
+function renderCalcOut() {
+  try {
+    var d = toolDraft[previewTab];
+    var R = Math.max(0.05, safeNum(d.noseR, 0.4));
+    var F = Math.max(0.02, Math.min(1.0, safeNum(toolMeta.feed, 0.12)));
+    var oneMinus = 0.29289; // sin45 + cos45 - 1 = 0.41421... → * cos45 = 0.29289
+    var eRad = R * oneMinus;
+    var eDia = eRad * 2;
+    var rt = (F * F) / (8 * R) * 1000; // μm
+    var ci = state.compInfo || { mode: 'G40', line: -1 };
+    var compTxt;
+    if (ci.mode === 'G41' || ci.mode === 'G42') {
+      compTxt = '<b>' + ci.mode + (ci.mode === 'G41' ? ' (왼쪽 보정)' : ' (오른쪽 보정)') + '</b>' +
+        (ci.line >= 0 ? ' — 줄 ' + (ci.line + 1) : '') + ' · <b>노즈R 보정 활성</b>';
+    } else {
+      compTxt = '<b>G40 (보정 없음)</b> — 코드에 G41/G42가 없어 보정 없이 가공하는 것으로 표시';
+    }
+    var tNote = T_DESC[toolMeta.T] || '';
+    var html = '';
+    html += '<div class="line">프로그램 보정 모드 감지: ' + compTxt + '</div>';
+    html += '<div class="line">가상 인선 방향: <b>' + esc(tNote) + '</b></div>';
+    if (d.type === 'groove' || d.type === 'drill') {
+      html += '<div class="line dim">※ 현재 공구 종류(' + TOOL_TYPES[d.type].label + ')는 노즈 R 대신 ' + (d.type === 'groove' ? '홈 폭' : '드릴 지름') + ' 기준으로 표시합니다. R ' + R.toFixed(1) + ' mm 기준 계산값은 아래 참고용입니다.</div>';
+    }
+    html += '<div class="line">45° 모따기·테이퍼 이론 오차(보정 없을 때): <b>반경 ' + eRad.toFixed(2) + ' mm · 지름 ' + eDia.toFixed(2) + ' mm · Z ' + eRad.toFixed(2) + ' mm</b></div>';
+    html += '<div class="line dim">= R(sinα + cosα − 1)·cosα (α = 45°, R ' + R.toFixed(1) + ' mm 기준) — 보정 없이 프로그램하면 모따기·테이퍼가 이론상 이만큼 바깥으로 덜 깎입니다.</div>';
+    html += '<div class="line">표면 거칠기 이론값: <b>Rt ≈ ' + rt.toFixed(1) + ' µm</b> <span class="dim">(Ra ≈ Rt/4 ≈ ' + (rt / 4).toFixed(1) + ' µm 참고)</span></div>';
+    html += '<div class="line dim">Rt ≈ F² ÷ (8 × R) × 1000 — F ' + F.toFixed(2) + ' mm/rev, R ' + R.toFixed(1) + ' mm (ISO 계열 절삭 이론식)</div>';
+    html += '<div class="line dim">※ 이론식 기준 참고치 — 실제는 인서트 재종·소재·떨림·냉각에 따라 달라집니다.</div>';
+    els.calcOut.innerHTML = html;
+  } catch (e) { /* 무시 */ }
+}
+
+function drawToolPreview() {
+  try {
+    var cv = els.toolPreview;
+    var rect = cv.getBoundingClientRect();
+    var w = Math.max(200, Math.round(rect.width));
+    var h = Math.max(160, Math.round(rect.height));
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = w * dpr; cv.height = h * dpr;
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#0c1015'; ctx.fillRect(0, 0, w, h);
+
+    var d = cwOpen ? wizardPreviewCfg() : toolDraft[previewTab];   // v4.0: 마법사 열림 → 조합 미리보기
+    var type = d.type;
+    var tt = TOOL_TYPES[type] || TOOL_TYPES.rough;
+    var hand = handOf(d);
+    var geom = toolGeomOf(d);
+    if (d && d.customName) { try { geom.info.model = d.customName; geom.model = d.customName; } catch (ec) { /* 무시 */ } }
+    var b = geom.bounds;
+    var isGroove = (type === 'groove'), isDrill = (type === 'drill'), isThread = (type === 'thread');
+    var insKeyP = insertKeyOf(d);
+    var insShapeP = (INSERT_TYPES[insKeyP] || {}).shape || (isGroove ? 'groove' : isThread ? 'thread' : isDrill ? 'drill' : 'rhombic');
+    var isRoundP = (insShapeP === 'round');
+    var gradeInfoP = gradeOf(d.grade);
+    var mir = (hand === 'LH') ? -1 : 1;
+    var topBand = 46;
+    var padL = (isGroove || isDrill) ? 12 : 30, padR = 12;
+    var bottomBand = isGroove ? 62 : (isDrill ? 60 : 53);
+    var availW = w - padL - padR, availH = h - topBand - bottomBand;
+    var bw = Math.max(1, b.maxX - b.minX), bh = Math.max(1, b.maxY - b.minY);
+    var px = Math.min(availW / bw, availH / bh);
+    px = Math.max(3.0, Math.min(26, px));
+    var leftX = padL + Math.max(0, (availW - bw * px) / 2);
+    var ox = (hand === 'LH') ? (leftX + b.maxX * px) : (leftX - b.minX * px);
+    var oy = topBand + b.maxY * px;
+    var toSX = function (mx) { return ox + mir * mx * px; };
+    var toSY = function (my) { return oy - my * px; };
+    var deg = Math.PI / 180;
+    // v3.8: 내경 보링 바 전용 미리보기(가로 원통 바 + 단면 하이라이트 + ØDs·ØDm 치수선)
+    if (geom.info && geom.info.bore) {
+      drawBorePreviewCanvas(ctx, w, h, d, geom, hand, previewTab, tt, gradeInfoP);
+      return;
+    }
+
+    // 2mm 격자 (팁 원점 기준)
+    var gstep = px * 2;
+    ctx.strokeStyle = 'rgba(120,140,165,.10)'; ctx.lineWidth = 1;
+    var gx0 = ((ox % gstep) + gstep) % gstep, gy0 = ((oy % gstep) + gstep) % gstep;
+    for (var gx = gx0; gx < w; gx += gstep) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (var gy = gy0; gy < h; gy += gstep) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+    // 가공물
+    if (isDrill) {
+      var Rpx = (geom.info.D / 2) * px;
+      var blkX0 = (hand === 'LH') ? ox : padL;
+      var blkW = (hand === 'LH') ? Math.max(6, (w - padR) - ox) : Math.max(6, ox - padL);
+      var blkTop = oy - Rpx - 5, blkH = Rpx * 2 + 21;
+      ctx.fillStyle = 'rgba(120,140,165,.16)'; ctx.fillRect(blkX0, blkTop, blkW, blkH);
+      ctx.strokeStyle = '#5d6b7d'; ctx.lineWidth = 1.2; ctx.strokeRect(blkX0, blkTop, blkW, blkH);
+      ctx.fillStyle = '#0a0e13'; ctx.fillRect(blkX0, oy - Rpx, blkW, Rpx * 2);
+      ctx.strokeStyle = '#33455c'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(blkX0, oy - Rpx); ctx.lineTo(blkX0 + blkW, oy - Rpx); ctx.moveTo(blkX0, oy + Rpx); ctx.lineTo(blkX0 + blkW, oy + Rpx); ctx.stroke();
+      ctx.fillStyle = '#8fa0b5'; ctx.font = '10px Pretendard, sans-serif'; ctx.textAlign = 'left';
+      if (blkW > 34) ctx.fillText('가공물', blkX0 + 3, oy + Rpx + 13);
+    } else {
+      ctx.fillStyle = 'rgba(120,140,165,.16)'; ctx.fillRect(padL, oy, w - padL - padR, h - oy - 4);
+      ctx.strokeStyle = '#5d6b7d'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(padL, oy); ctx.lineTo(w - padR, oy); ctx.stroke();
+    }
+
+    // 공구 전체 형상 (홀더·생크·헤드·클램프·볼트·인서트)
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(mir * px, -px);
+    paintToolGeom(ctx, geom, null, px);
+    ctx.restore();
+
+    // 보조 표시 — 노즈 R 점선 원 · 각도 호
+    var arcS = function (rMm, a0, a1, stroke, lw, dash) {
+      ctx.save(); ctx.strokeStyle = stroke; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash);
+      ctx.beginPath();
+      var steps = Math.max(8, Math.round(Math.abs(a1 - a0) / 0.07));
+      for (var i = 0; i <= steps; i++) {
+        var a = a0 + (a1 - a0) * (i / steps);
+        var sxx = toSX(Math.cos(a) * rMm), syy = toSY(Math.sin(a) * rMm);
+        if (i === 0) ctx.moveTo(sxx, syy); else ctx.lineTo(sxx, syy);
+      }
+      ctx.stroke(); ctx.restore();
+    };
+    if (!isGroove && !isDrill) {
+      var rN = Math.max(geom.info.noseR, 1.1);
+      ctx.save(); ctx.strokeStyle = '#f6c90e'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+      if (isRoundP) {
+        var rC = geom.info.Hc;
+        ctx.beginPath(); ctx.arc(toSX(rC.x), toSY(rC.y), geom.info.roundR * px, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(toSX(0), toSY(rN), rN * px, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (!isGroove && !isDrill && !isThread && !isRoundP && hand !== 'N') {
+      arcS(3.6, (180 - geom.info.lead) * deg, 180 * deg, '#f6c90e', 1.5, null);
+      if (geom.info.sec >= 20) arcS(3.6, 0, geom.info.sec * deg, '#f6c90e', 1.5, null);
+    }
+    if (isThread) {
+      arcS(4.2, 60 * deg, 120 * deg, 'rgba(43,28,80,.9)', 1.4, null);
+      // 60° 라벨은 인서트 중앙 구멍(클램프 코)·스크류와 겹치지 않게 절삭점(팁) 바로 아래 여유 공간에 표시
+      // (RH·N 은 '● 절삭점(팁)' 글자가 오른쪽이라 왼쪽에, LH 는 미러라 오른쪽에)
+      ctx.fillStyle = '#cbb8ff'; ctx.font = 'bold 10.5px Pretendard, sans-serif';
+      ctx.textAlign = (hand === 'LH') ? 'left' : 'right';
+      ctx.fillText('60°', (hand === 'LH') ? (ox + 10) : (ox - 10), oy + 14.5);
+      ctx.textAlign = 'left';
+    }
+    if (isDrill) {
+      arcS(Math.max(1.6, geom.info.xp * 1.15), -59 * deg, 59 * deg, '#a5f0f7', 1.3, [3, 2]);
+      ctx.fillStyle = '#a5f0f7'; ctx.font = 'bold 10.5px Pretendard, sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('118°', ox - 5, oy + 4);
+      ctx.textAlign = 'left';
+    }
+
+    // ---- 글자 (화면 좌표) ----
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#eef2f6'; ctx.font = 'bold 12px Pretendard, sans-serif';
+    ctx.fillText(previewTab + ' · ' + tt.label + ' · ' + insertLabel(d) + ' · ' + gradeInfoP.short, 12, 18);
+    var handTag = (hand === 'LH') ? 'LH(왼손)' : (hand === 'N' ? 'N(중립)' : 'RH(오른손)');
+    var subTxt, subShort;
+    if (isDrill) {
+      subTxt = handTag + ' · ' + (geom.info.model || '') + ' · 가로 생크 · Ø' + geom.info.D + ' mm';
+      subShort = handTag + ' · ' + (geom.info.model || '') + ' · Ø' + geom.info.D;
+    } else if (isGroove) {
+      subTxt = handTag + ' · ' + (geom.info.model || '') + ' · 세로 생크 · 홈 폭 ' + fmtNumShort(geom.info.w) + ' mm · 최대 깊이 ' + fmtNumShort(grooveDepthOf(d)) + ' mm';
+      subShort = handTag + ' · ' + (geom.info.model || '') + ' · 홈 폭 ' + fmtNumShort(geom.info.w) + ' mm · 최대 깊이 ' + fmtNumShort(grooveDepthOf(d)) + ' mm';
+    } else if (isThread) {
+      subTxt = handTag + ' · ' + (geom.info.model || '') + ' · 60° 삼각 · 노즈 R ' + geom.info.noseR.toFixed(1) + ' mm · ' + (threadProfOf(d) === 'full' ? '풀' : '부분') + ' 프로파일';
+      subShort = handTag + ' · ' + (geom.info.model || '') + ' · R ' + geom.info.noseR.toFixed(1) + ' · ' + (threadProfOf(d) === 'full' ? '풀' : '부분');
+    } else if (isRoundP) {
+      subTxt = handTag + ' · ' + (geom.info.model || '') + ' · 25×25 · 원형 Ø' + (geom.info.ic || 12.7).toFixed(1) + ' mm · 오프셋 ' + (geom.info.off !== undefined ? geom.info.off : 0) + ' mm';
+      subShort = handTag + ' · ' + (geom.info.model || '') + ' · 원형 Ø' + (geom.info.ic || 12.7).toFixed(1) + ' mm';
+    } else {
+      subTxt = handTag + ' · ' + (geom.info.model || '') + ' · 25×25 · 오프셋 ' + (geom.info.off !== undefined ? geom.info.off : 0) + ' mm · 노즈 R ' + geom.info.noseR.toFixed(1) + ' mm';
+      subShort = handTag + ' · ' + (geom.info.model || '') + ' · 오프셋 ' + (geom.info.off !== undefined ? geom.info.off : 0) + ' mm · R ' + geom.info.noseR.toFixed(1);
+    }
+    ctx.fillStyle = '#9fb0c4'; ctx.font = '10.5px Pretendard, sans-serif';
+    if (ctx.measureText(subTxt).width > w - 24) subTxt = subShort;
+    if (ctx.measureText(subTxt).width > w - 24) subTxt = handTag + ' · ' + (isDrill ? ('Ø' + geom.info.D) : isGroove ? ('홈 폭 ' + fmtNumShort(geom.info.w)) : ('R ' + geom.info.noseR.toFixed(1)));
+    ctx.fillText(subTxt, 12, 34);
+
+    // 절삭점 마커
+    ctx.fillStyle = 'rgba(255,77,99,.28)'; ctx.beginPath(); ctx.arc(ox, oy, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff4d63'; ctx.beginPath(); ctx.arc(ox, oy, 2.8, 0, Math.PI * 2); ctx.fill();
+
+    // 아래쪽 안내 (작업물 영역 안)
+    ctx.font = '10.5px Pretendard, sans-serif';
+    if (isGroove) {
+      var xa = toSX(0), xb = toSX(geom.info.w);
+      var xlo = Math.min(xa, xb), xhi = Math.max(xa, xb);
+      ctx.fillStyle = '#ff8c99'; ctx.font = 'bold 10.5px Pretendard, sans-serif';
+      var dirTX = (hand === 'LH') ? -8 : 8;
+      ctx.textAlign = (hand === 'LH') ? 'right' : 'left';
+      ctx.fillText('● 절삭점', ox + dirTX, oy + 14);
+      ctx.fillStyle = '#7b8aa0'; ctx.font = '10.5px Pretendard, sans-serif'; ctx.textAlign = (hand === 'LH') ? 'left' : 'right';
+      ctx.fillText('가공물 표면', (hand === 'LH') ? (padL + 4) : (w - padR - 4), oy + 14);
+      ctx.textAlign = 'left';
+      var yD = oy + 22;
+      ctx.strokeStyle = '#ffc078'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(xlo, oy + 17); ctx.lineTo(xlo, yD + 4);
+      ctx.moveTo(xhi, oy + 17); ctx.lineTo(xhi, yD + 4);
+      ctx.moveTo(xlo, yD); ctx.lineTo(xhi, yD);
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xlo + 5, yD - 3); ctx.lineTo(xlo, yD); ctx.lineTo(xlo + 5, yD + 3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xhi - 5, yD - 3); ctx.lineTo(xhi, yD); ctx.lineTo(xhi - 5, yD + 3); ctx.stroke();
+      ctx.fillStyle = '#ffc078'; ctx.font = 'bold 11px Pretendard, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('홈 폭 ' + fmtNumShort(geom.info.w) + ' mm', Math.max(padL + 48, Math.min(w - padR - 48, (xlo + xhi) / 2)), yD + 15);
+      ctx.textAlign = 'left';
+      var zref = (hand === 'LH') ? '오른쪽(심압대 쪽)' : (hand === 'N' ? '가운데(대칭)' : '왼쪽(척 쪽)');
+      ctx.fillStyle = '#93a1b2'; ctx.font = '10.5px Pretendard, sans-serif';
+      ctx.fillText('● 기준점 = ' + zref + ' 모서리 · 프로그램 Z 위치', 12, h - 9);
+    } else {
+      var dirT2 = (hand === 'LH') ? -8 : 8;
+      var tAl = (hand === 'LH') ? 'right' : 'left';
+      var rowY1 = isDrill ? (oy + Rpx + 32) : (oy + 15);
+      var rowY2 = rowY1 + 15;
+      var drAl = (hand === 'LH') ? 'right' : 'left';
+      var drX = (hand === 'LH') ? (w - padR - 4) : padL;
+      ctx.fillStyle = '#ff8c99'; ctx.font = 'bold 10.5px Pretendard, sans-serif'; ctx.textAlign = isDrill ? drAl : tAl;
+      ctx.fillText(isDrill ? '● 절삭점(선단 중심)' : (isRoundP ? '● 이론 절삭점(원형)' : '● 절삭점(팁)'), isDrill ? drX : (ox + dirT2), rowY1);
+      ctx.fillStyle = '#7b8aa0'; ctx.font = '10.5px Pretendard, sans-serif'; ctx.textAlign = isDrill ? ((hand === 'LH') ? 'left' : 'right') : ((hand === 'LH') ? 'left' : 'right');
+      ctx.fillText(isDrill ? ('구멍 Ø' + geom.info.D + ' · 가공물') : '가공물 표면', isDrill ? ((hand === 'LH') ? padL : (w - padR - 4)) : ((hand === 'LH') ? (padL + 4) : (w - padR - 4)), rowY1);
+      ctx.fillStyle = '#c8d3e0'; ctx.font = '10.5px Pretendard, sans-serif'; ctx.textAlign = isDrill ? drAl : tAl;
+      var row2 = isThread ? ('산각 60° · ' + (threadProfOf(d) === 'full' ? '풀 프로파일' : '부분 프로파일')) : isDrill ? '선단각 118° (표시용)' :
+        isRoundP ? '원형 RCMT · 진입각 90° · 곡면·모방' :
+        (hand === 'N' ? '중립 · 좌우 대칭 진입' : ('진입각 ' + geom.info.lead + '° · 2차날 ' + geom.info.sec + '°'));
+      ctx.fillText(row2, isDrill ? drX : (ox + dirT2), rowY2);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#93a1b2';
+      var capTxt = isThread ? '60° 삼각 인서트가 나사 골을 만듭니다 · 나사가공은 G97 고정 회전수' :
+        isDrill ? '드릴 선단 절삭점이 축 중심에 옵니다 · G74 펙 드릴' :
+          isRoundP ? '원형 인서트는 어느 방향으로도 깎아 곡면·모방 가공에 좋아요' :
+            '팁이 둥글수록(노즈 R↑) 코너에 남는 R 필렛이 커져요';
+      ctx.fillText(capTxt, 12, h - 9);
+    }
+  } catch (e) { /* 무시 */ }
+}
+
+// ---------------------------------------------------------------------
+// 완성 도면
+// ---------------------------------------------------------------------
+function openBlueprint() {
+  try {
+    closeToolModal();
+    els.bpModal.classList.add('open');
+    els.bpModal.setAttribute('aria-hidden', 'false');
+    initBlueprintReport();               // v4.0: 날짜·시간 기본값 + 표제란 입력칸 동기화
+    var saved = state.profile;
+    resetProfile();
+    for (var i = 0; i < state.moves.length; i++) applyCutToProfile(state.moves[i]);
+    state.bpProfile = state.profile;     // 표제란 입력 시 실시간 재렌더용 전체 가공 프로파일
+    drawBlueprintCanvas(state.profile);
+    state.profile = saved;
+    renderInfo();
+  } catch (e) { /* 무시 */ }
+}
+function closeBlueprint() {
+  try {
+    els.bpModal.classList.remove('open');
+    els.bpModal.setAttribute('aria-hidden', 'true');
+  } catch (e) { /* 무시 */ }
+}
+
+// ---------------------------------------------------------------------
+// v4.0: 도면 모달 = A4 가로 1장 작업 도면·보고서 시트
+//   [머리글] 턴뷰 (TurnView) 작업 도면 · 보고서 / 무료 공개 · VIEWMAKE
+//   [도면 영역 770×560] 가공 도면(치수·라벨)  [우측 309×560] 가공 요약 · 척/세팅(핵심 치수) · 공구 목록 · 경고
+//   [하단 표제란 144] 날짜·시간·작업자·품번/도번·프로그램·수량·품명·소재·확인·비고/특이사항·간이 도면 안내
+// ---------------------------------------------------------------------
+var REPORT_SHEET_W = 1123, REPORT_SHEET_H = 794;   // A4 가로 297×210 mm @96dpi 기준 논리 단위
+var BLUEPRINT_NOTICE = '※ 본 도면·시뮬레이션은 참고용 1차 확인 자료입니다. 실제 가공 전 공구 오프셋·원점·싱글 블록 확인 필수 (VIEWMAKE)';   // v4.0: 하단 설명란 고정 안내 (모달·인쇄/PDF·PNG 공통)
+function pad2(v) { return (v < 10 ? '0' : '') + v; }
+function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function nowTimeStr() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function reportMaterialText() {
+  var mat = MATERIALS[state.material] || MATERIALS.S45C;
+  return mat.label + ' · Ø' + state.stockDia + ' × ' + state.stockLen + ' mm (' + (state.stockType === 'pipe' ? '파이프' : '환봉') + ')';
+}
+function reportFieldMap() {
+  return [['bpDate', 'date'], ['bpTime', 'time'], ['bpWorker', 'worker'], ['bpPartNo', 'partNo'], ['bpPartName', 'partName'], ['bpQty', 'qty'], ['bpNote', 'note']];
+}
+function syncReportInputs() {
+  try {
+    var rep = state.report || (state.report = {});
+    var fm = reportFieldMap();
+    for (var i = 0; i < fm.length; i++) { var el = els[fm[i][0]]; if (el) el.value = (rep[fm[i][1]] === undefined || rep[fm[i][1]] === null) ? '' : rep[fm[i][1]]; }
+    if (els.bpMat) els.bpMat.value = reportMaterialText();
+  } catch (e) { /* 무시 */ }
+}
+function initBlueprintReport() {
+  var rep = state.report || (state.report = {});
+  if (!rep.date) rep.date = todayStr();          // 날짜 — 오늘 날짜 자동 기본값
+  if (!rep.time) rep.time = nowTimeStr();        // 시간 — 현재 시각 자동 기본값
+  if (rep.qty === undefined || rep.qty === null || rep.qty === '') rep.qty = '1';
+  syncReportInputs();
+}
+function drawBlueprintCanvas(profile) {
+  try {
+    var cv = els.bpCanvas;
+    var rect = cv.getBoundingClientRect();
+    var cssW = Math.max(300, Math.round(rect.width));
+    var cssH = Math.max(300, Math.round(rect.height));
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = cssW * dpr; cv.height = cssH * dpr;
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 아주 작은 캔버스(구버전 스텁·축소 미리보기)에서는 A4 시트 대신 도면만 그린다
+    var k0 = Math.min(cssW / REPORT_SHEET_W, cssH / REPORT_SHEET_H);
+    if (!(770 * k0 >= 560 && 560 * k0 >= 400)) {
+      paintBlueprintDrawing(ctx, cssW, cssH, profile, { legacyBox: true });
+      return;
+    }
+    paintReportSheet(ctx, cssW, cssH, profile, false);
+  } catch (e) { /* 무시 */ }
+}
+function paintReportSheet(ctx, cssW, cssH, profile, force) {
+  try {
+    var INK = '#14213d';
+    var mat = MATERIALS[state.material] || MATERIALS.S45C;
+    var rep = state.report || {};
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cssW, cssH);
+    var k = Math.min(cssW / REPORT_SHEET_W, cssH / REPORT_SHEET_H);
+    var ox = (cssW - REPORT_SHEET_W * k) / 2, oy = (cssH - REPORT_SHEET_H * k) / 2;
+    function FX(x) { return ox + x * k; }
+    function FY(y) { return oy + y * k; }
+    function FF(sz, bold) { return (bold ? 'bold ' : '') + Math.max(5, sz * k).toFixed(2) + 'px Pretendard, sans-serif'; }
+    function LW(w) { return Math.max(0.8, w * k); }
+    function rTxt(v) { return (v === undefined || v === null) ? '' : String(v).trim(); }
+
+    // ── 시트 바깥 테두리 ──
+    ctx.strokeStyle = INK; ctx.lineWidth = LW(1.6);
+    ctx.strokeRect(FX(10), FY(10), 1103 * k, 774 * k);
+
+    // ── 머리글 ──
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = INK; ctx.font = FF(19, true);
+    ctx.fillText('턴뷰 (TurnView) 작업 도면 · 보고서', FX(24), FY(38));
+    ctx.fillStyle = '#5d6b7d'; ctx.font = FF(10.5, false);
+    ctx.fillText('FANUC CNC 선반 간이 시뮬레이션 · ' + (state.programNo || '프로그램') + ' · ' + mat.label, FX(24), FY(52));
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0e7a55'; ctx.font = FF(12, true);
+    ctx.fillText('무료 공개 · VIEWMAKE', FX(1099), FY(30));
+    ctx.fillStyle = '#5d6b7d'; ctx.font = FF(10, false);
+    ctx.fillText('v4.0 · A4 가로 1장', FX(1099), FY(46));
+    ctx.textAlign = 'left';
+    ctx.strokeStyle = INK; ctx.lineWidth = LW(1.2);
+    ctx.beginPath(); ctx.moveTo(FX(10), FY(58)); ctx.lineTo(FX(1113), FY(58)); ctx.stroke();
+
+    // ── 도면 영역 (좌측 770×560) ──
+    var dx = 18, dy = 64, dw = 770, dh = 560;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(FX(dx), FY(dy), dw * k, dh * k); ctx.clip();
+    ctx.translate(FX(dx), FY(dy));
+    paintBlueprintDrawing(ctx, dw * k, dh * k, profile, { legacyBox: false });
+    ctx.restore();
+    ctx.strokeStyle = '#9fb0c8'; ctx.lineWidth = LW(1);
+    ctx.strokeRect(FX(dx), FY(dy), dw * k, dh * k);
+
+    // ── 우측 요약 패널 (309×560) ──
+    var px0 = 796, py0 = 64, pw = 309, ph = 560;
+    ctx.fillStyle = '#f5f8fc'; ctx.fillRect(FX(px0), FY(py0), pw * k, ph * k);
+    ctx.strokeStyle = '#9fb0c8'; ctx.lineWidth = LW(1); ctx.strokeRect(FX(px0), FY(py0), pw * k, ph * k);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(FX(px0), FY(py0), pw * k, ph * k); ctx.clip();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    var tx = px0 + 12, twMax = pw - 24;
+    var cy = py0 + 22;
+    function wrapLines(text, font, maxWlog) {
+      var words = String(text).split(' ');
+      var outL = [], cur = '';
+      ctx.font = font;
+      for (var i = 0; i < words.length; i++) {
+        var tryS = cur ? (cur + ' ' + words[i]) : words[i];
+        if (ctx.measureText(tryS).width > maxWlog * k && cur) { outL.push(cur); cur = words[i]; }
+        else cur = tryS;
+      }
+      if (cur) outL.push(cur);
+      return outL;
+    }
+    function secTitle(t, col) {
+      ctx.fillStyle = col || INK; ctx.font = FF(12.5, true);
+      ctx.fillText(t, FX(tx), FY(cy));
+      cy += 6;
+      ctx.strokeStyle = '#b9c6d8'; ctx.lineWidth = LW(0.8);
+      ctx.beginPath(); ctx.moveTo(FX(tx), FY(cy)); ctx.lineTo(FX(tx + twMax), FY(cy)); ctx.stroke();
+      cy += 14;
+    }
+    function kv(label, value, valBold, col) {
+      ctx.fillStyle = '#5d6b7d'; ctx.font = FF(9.5, true);
+      if (label) ctx.fillText(label, FX(tx), FY(cy));
+      ctx.fillStyle = col || INK; ctx.font = FF(11, !!valBold);
+      var lines = wrapLines(String(value), ctx.font, twMax - (label ? 74 : 0));
+      for (var i = 0; i < lines.length; i++) { ctx.fillText(lines[i], FX(tx + (label ? 74 : 0)), FY(cy)); cy += 15; }
+      if (!lines.length) cy += 15;
+      cy += 2;
+    }
+
+    // 1) 가공 요약 (핵심 치수)
+    var stockR = state.stockDia / 2, nR = profile ? (profile.length - 1) : 0;
+    var minDia = null, kEndR = 0;
+    for (var ki = 0; ki <= nR; ki++) {
+      var rr0 = profile ? profile[ki] : stockR;
+      if (rr0 < stockR - 0.05) { if (minDia === null || rr0 * 2 < minDia) minDia = rr0 * 2; kEndR = ki; }
+    }
+    var machLen = kEndR * PROF_STEP;
+    secTitle('가공 요약');
+    kv('프로그램', state.programNo || '—', true);
+    kv('소재', reportMaterialText());
+    kv('예상 시간', fmtSec(state.estTimeSec) + ' · 이동 ' + String(Math.round(state.totalDist)) + ' mm');
+    kv('가공 길이', machLen.toFixed(1) + ' mm (소재 ' + state.stockLen + ' mm)');
+    kv('최소 직경', (minDia !== null ? 'Ø' + minDia.toFixed(1) + ' mm' : '—'), true);
+    kv('특징', '나사 ' + state.threads.length + ' · 홈 ' + state.grooves.length + ' · 구멍 ' + state.holes.length);
+
+    // 2) 척 · 세팅 (핵심 치수)
+    cy += 5;
+    var overhang = Math.max(0, state.stockLen - state.chuckGrip);
+    secTitle('척 · 세팅 (핵심 치수)');
+    kv('척 압력', state.chuckPress + ' kgf/cm² (' + (state.chuckPress * 0.0980665).toFixed(2) + ' MPa)');
+    kv('물림 깊이', state.chuckGrip + ' mm · 돌출 ' + overhang.toFixed(1) + ' mm · L/D ' + (overhang / Math.max(1, state.stockDia)).toFixed(1));
+    kv('소재 형태', (state.stockType === 'pipe' ? '파이프 (속 빔)' : '환봉 (속 꽉 참)') + ' · 절입 ap ' + fmtNumShort(state.ap) + ' mm');
+    kv('노즈R 보정', ((state.compInfo && (state.compInfo.mode === 'G41' || state.compInfo.mode === 'G42')) ? state.compInfo.mode + ' 활성' : 'G40 (없음)'));
+
+    // 3) 공구 목록 요약
+    cy += 5;
+    secTitle('공구 목록 요약');
+    var usedTools = [];
+    for (var ui = 0; ui < state.moves.length; ui++) { var tk0 = toolKey(state.moves[ui].tool); if (usedTools.indexOf(tk0) < 0) usedTools.push(tk0); }
+    if (!usedTools.length) kv('공구', '—');
+    for (var ut = 0; ut < usedTools.length && ut < 5; ut++) {
+      var tcU = toolCfg[usedTools[ut]];
+      var ttxt = usedTools[ut] + ' ' + (tcU ? ((tcU.customName || (TOOL_TYPES[tcU.type] || TOOL_TYPES.rough).short) + ' · ' + (tcU.model || '—') + ' · ' + insertLabel(tcU) + ' · ' + gradeOf(tcU.grade).grp) : '—');
+      kv(ut === 0 ? '사용 공구' : '', ttxt, ut === 0);
+    }
+    if (usedTools.length > 5) kv('', '… 외 ' + (usedTools.length - 5) + '종');
+
+    // 4) 경고
+    cy += 5;
+    var dotN = (state.dotWarnings || []).length;
+    var wList = state.warnings || [];
+    var warnTot = wList.length + dotN;
+    secTitle('경고', warnTot ? '#a33a1c' : '#0e7a55');
+    if (!warnTot) {
+      kv('결과', '경고 0건 — 충돌·간섭·척 압력 이상 없음', true, '#0e7a55');
+    } else {
+      kv('건수', '경고 ' + warnTot + '건' + (dotN ? ' (소수점 누락 ' + dotN + '건 포함)' : ''), true, '#a33a1c');
+      var shownW = 0;
+      for (var wi2 = 0; wi2 < wList.length && shownW < 4; wi2++) { kv('경고', String(wList[wi2].msg).replace(/^줄\s*\d+:\s*/, ''), false); shownW++; }
+      for (var dwi2 = 0; dwi2 < dotN && shownW < 5; dwi2++) { kv('소수점', String(state.dotWarnings[dwi2].msg).replace(/^줄\s*\d+:\s*⚠\s*소수점 누락 — /, ''), false); shownW++; }
+      if (warnTot > shownW) kv('', '… 외 ' + (warnTot - shownW) + '건 (화면 알림 목록 참고)');
+    }
+    ctx.restore();
+
+    // ── 표제란 (하단 146: 1·2행 34 + 비고행 54 + 하단 설명란 24) ──
+    var r1y = 630, r1h = 34, r2y = 664, r2h = 34, r3y = 698, r3h = 54;
+    function drawCell(x, y, w, h, label, value, o2) {
+      o2 = o2 || {};
+      ctx.fillStyle = '#e8eef7'; ctx.fillRect(FX(x), FY(y), w * k, h * k);
+      ctx.strokeStyle = INK; ctx.lineWidth = LW(1);
+      ctx.strokeRect(FX(x), FY(y), w * k, h * k);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#44506b'; ctx.font = FF(9, true);
+      ctx.fillText(label, FX(x + 5), FY(y + 11));
+      var val = rTxt(value);
+      if (!val) {
+        ctx.fillStyle = '#9aa7b8'; ctx.font = FF(11, false);
+        ctx.fillText('—', FX(x + 5), FY(y + (h >= 50 ? 31 : 26)));
+        return;
+      }
+      ctx.fillStyle = INK; ctx.font = FF(h >= 50 ? 12.5 : 12, true);
+      if (h >= 50) {
+        var nl = wrapLines(val, ctx.font, w - 10);
+        for (var li2 = 0; li2 < nl.length && li2 < 2; li2++) ctx.fillText(nl[li2], FX(x + 5), FY(y + 29 + li2 * 15), (w - 10) * k);
+      } else {
+        ctx.fillText(val, FX(x + 5), FY(y + 26), (w - 10) * k);
+      }
+    }
+    // 1행: 날짜 · 시간 · 작업자 · 품번/도번 · 프로그램 · 수량(EA)
+    drawCell(18, r1y, 150, r1h, '날짜', rep.date);
+    drawCell(168, r1y, 110, r1h, '시간', rep.time);
+    drawCell(278, r1y, 170, r1h, '작업자', rep.worker);
+    drawCell(448, r1y, 250, r1h, '품번 / 도번', rep.partNo);
+    drawCell(698, r1y, 200, r1h, '프로그램', state.programNo || '—');
+    drawCell(898, r1y, 207, r1h, '수량 (EA)', rep.qty);
+    // 2행: 품명 · 소재(자동 연동) · 확인/서명
+    drawCell(18, r2y, 420, r2h, '품명', rep.partName);
+    drawCell(438, r2y, 380, r2h, '소재', reportMaterialText());
+    drawCell(818, r2y, 287, r2h, '확인 / 서명', '');
+    // 3행: 비고 / 특이사항 · 간이 도면 안내
+    drawCell(18, r3y, 760, r3h, '비고 / 특이사항', rep.note);
+    var nx0 = 778, nw = 327;
+    ctx.fillStyle = '#f5f8fc'; ctx.fillRect(FX(nx0), FY(r3y), nw * k, r3h * k);
+    ctx.strokeStyle = INK; ctx.lineWidth = LW(1); ctx.strokeRect(FX(nx0), FY(r3y), nw * k, r3h * k);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#44506b'; ctx.font = FF(9, true);
+    ctx.fillText('간이 도면 안내', FX(nx0 + 6), FY(r3y + 11));
+    ctx.fillStyle = '#5d6b7d'; ctx.font = FF(8.8, false);
+    var noteLines = ['실제 공차·표면거칠기·재질은 별도 확인', '좌표 소수점 누락 주의 (X50 → 0.050 mm)', '치수는 0.5mm 격자 최종 형상에서 자동 추출'];
+    for (var ni2 = 0; ni2 < noteLines.length; ni2++) ctx.fillText('· ' + noteLines[ni2], FX(nx0 + 6), FY(r3y + 24 + ni2 * 12.5), (nw - 12) * k);
+    // 하단 설명란 — 참고용·안전 확인 안내 문구 (기본 포함 · 모달/인쇄 PDF/PNG 모두 동일)
+    var fty = 752, fth = 24;
+    ctx.fillStyle = '#fff7e6'; ctx.fillRect(FX(18), FY(fty), 1087 * k, fth * k);
+    ctx.strokeStyle = INK; ctx.lineWidth = LW(1); ctx.strokeRect(FX(18), FY(fty), 1087 * k, fth * k);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#8a3b12'; ctx.font = FF(10.5, true);
+    ctx.fillText(BLUEPRINT_NOTICE, FX(26), FY(fty + 16), 1071 * k);
+    ctx.textAlign = 'left';
+  } catch (e) { /* 무시 */ }
+}
+// v4.0: 보고서 PNG 저장 — 2배 해상도(2246×1588) 캔버스로 그려 data URL 반환 + 다운로드
+function reportFileBase() {
+  var rep = state.report || {};
+  var d = String(rep.date || '').replace(/[^0-9]/g, '') || 'date';
+  var t = String(rep.time || '').replace(/[^0-9]/g, '').slice(0, 4);
+  var pn = String(state.programNo || 'program').replace(/[^A-Za-z0-9]/g, '') || 'program';
+  return 'TurnView_report_' + pn + '_' + d + (t ? '_' + t : '');
+}
+function buildReportExportCanvas() {
+  try {
+    var hi = document.createElement('canvas');
+    if (hi && typeof hi.getContext === 'function') {
+      hi.width = REPORT_SHEET_W * 2; hi.height = REPORT_SHEET_H * 2;
+      var hctx = hi.getContext('2d');
+      if (hctx && typeof hctx.setTransform === 'function') {
+        hctx.setTransform(2, 0, 0, 2, 0, 0);
+        paintReportSheet(hctx, REPORT_SHEET_W, REPORT_SHEET_H, state.bpProfile || state.profile, true);
+        return hi;
+      }
+    }
+  } catch (e) { /* 아래 폴백 */ }
+  return els.bpCanvas;
+}
+function exportReportPNG() {
+  try {
+    var cv = buildReportExportCanvas();
+    var url = (cv && typeof cv.toDataURL === 'function') ? cv.toDataURL('image/png') : '';
+    if (!url) return '';
+    try {
+      var a = document.createElement('a');
+      a.href = url; a.download = reportFileBase() + '.png';
+      if (document.body && document.body.appendChild) {
+        document.body.appendChild(a);
+        if (typeof a.click === 'function') a.click();
+        if (document.body.removeChild) document.body.removeChild(a);
+      }
+    } catch (e1) { /* 다운로드 차단 시에도 데이터 URL 은 반환 */ }
+    return url;
+  } catch (e) { return ''; }
+}
+// v4.0: 인쇄 / PDF 저장 — 현재 보고서 시트를 인쇄 전용 이미지(#bpPrintImg)에 넣고 window.print()
+function printBlueprintReport() {
+  try {
+    var cv = els.bpCanvas;
+    if (!cv) return false;
+    var url = '';
+    try { url = (typeof cv.toDataURL === 'function') ? cv.toDataURL('image/png') : ''; } catch (e0) { url = ''; }
+    if (els.bpPrintImg && url) els.bpPrintImg.src = url;
+    if (typeof window.print === 'function') { window.print(); return true; }
+  } catch (e) { /* 무시 */ }
+  return false;
+}
+
+function paintBlueprintDrawing(ctx, cssW, cssH, profile, opts) {
+  try {
+    opts = opts || {};
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cssW, cssH);
+    var INK = '#14213d';
+    var mat = MATERIALS[state.material] || MATERIALS.S45C;
+    var stockDia = state.stockDia, stockR = stockDia / 2;
+    var L = state.stockLen;
+    var n = profile.length - 1;
+    var fs = cssW < 560 ? 9 : 11;
+    var mLeft = fs * 5.6, mRight = 16, mBottom = Math.min(104, cssH * 0.27);
+    var availW = cssW - mLeft - mRight;
+    var step = fs + 5;
+    var asc = fs * 0.85;
+    var titleBottom = fs + 8 + 4;
+
+    // 가공 길이
+    var kEnd = 0;
+    for (var k = 0; k <= n; k++) if (profile[k] < stockR - 0.05) kEnd = k;
+    var machLen = kEnd * PROF_STEP;
+    var maxKEnd = kEnd;
+
+    // 단차 지름·홈 라벨 정의 — 평탄 단차(길이 1.5mm 이상) 전부 + 홈(폭·저면 Ø). 나사 외경은 맨 위 브래킷 글자로.
+    var labelDefs = [];
+    var startK = 0;
+    var grooveAt = function (zM) {
+      for (var gi = 0; gi < state.grooves.length; gi++) {
+        var g = state.grooves[gi];
+        if (zM >= Math.min(g.zLo, g.zHi) - 0.01 && zM <= Math.max(g.zLo, g.zHi) + 0.01) return g;
+      }
+      return null;
+    };
+    for (var fk = 1; fk <= n; fk++) {
+      if (Math.abs(profile[fk] - profile[startK]) > 0.06) {
+        var segLen = (fk - startK) * PROF_STEP;
+        if (segLen >= 1.5 - 1e-6) {
+          var zM0 = -((startK + fk) / 2) * PROF_STEP;
+          var dM0 = profile[startK] * 2;
+          var gHit = grooveAt(zM0);
+          if (!gHit || Math.abs(gHit.dia - dM0) > 0.3) {
+            labelDefs.push({ zMid: zM0, dia: dM0, lenMm: segLen, text: 'Ø' + dM0.toFixed(1), isGrooveLb: false });
+          }
+        }
+        startK = fk;
+      }
+    }
+    if ((n - startK) * PROF_STEP >= 1.5 - 1e-6) {
+      var zM1 = -((startK + n) / 2) * PROF_STEP;
+      var dM1 = profile[startK] * 2;
+      var gHit1 = grooveAt(zM1);
+      if (!gHit1 || Math.abs(gHit1.dia - dM1) > 0.3) {
+        labelDefs.push({ zMid: zM1, dia: dM1, lenMm: (n - startK) * PROF_STEP, text: 'Ø' + dM1.toFixed(1), isGrooveLb: false });
+      }
+    }
+    for (var g2 = 0; g2 < state.grooves.length; g2++) {
+      var gr = state.grooves[g2];
+      labelDefs.push({ zMid: (gr.zLo + gr.zHi) / 2, dia: gr.dia, lenMm: 99, text: '홈 폭 ' + (gr.zHi - gr.zLo).toFixed(1) + ' (Ø' + gr.dia.toFixed(1) + ')', isGrooveLb: true });
+    }
+
+    // ── v3.3 끝단 Ø · 모따기 C · 원호 R 치수 ──
+    var fmtDim = function (v) { return (Math.round(v * 100) / 100).toFixed(2).replace(/\.?0+$/, ''); };
+    var profR = function (k) { return profile[Math.max(0, Math.min(n, k))]; };
+    // (1) 45° 모따기 구간: |Δr| ≈ |Δz| 경사, 경사 길이 ≥ 1.5mm → C 치수
+    var kcC = 0;
+    while (kcC < n) {
+      var dr1 = profR(kcC + 1) - profR(kcC);
+      var ok45 = (Math.abs(Math.abs(dr1) - PROF_STEP) <= PROF_STEP * 0.22);
+      if (!ok45) { kcC++; continue; }
+      var sgn45 = dr1 > 0 ? 1 : -1;
+      var keC = kcC;
+      while (keC < n) {
+        var dr2 = profR(keC + 1) - profR(keC);
+        if (Math.abs(Math.abs(dr2) - PROF_STEP) > PROF_STEP * 0.22 || (dr2 > 0 ? 1 : -1) !== sgn45) break;
+        keC++;
+      }
+      var zCa = -kcC * PROF_STEP, zCb = -keC * PROF_STEP;
+      var rCa = profR(kcC), rCb = profR(keC);
+      if (Math.abs(zCb - zCa) >= 1.5 - 1e-6 && Math.abs(rCb - rCa) >= 1.5 - 1e-6) {
+        var cSize = (Math.abs(zCb - zCa) + Math.abs(rCb - rCa)) / 2;
+        labelDefs.push({ zMid: (zCa + zCb) / 2, dia: rCa + rCb, lenMm: 99, text: 'C' + fmtDim(cSize), isGrooveLb: true });
+      }
+      kcC = keC;
+    }
+    // (1b) 끝면(Z=0) 지름 Ø — 끝면이 절삭돼 있고(소재보다 작음) 평탄 Ø 라벨이 이미 끝면을 덮지 않을 때
+    (function () {
+      var r0 = profR(0) * 2;
+      if (r0 >= stockDia - 0.2 || r0 < 1) return;
+      var kFlat = 0;
+      while (kFlat < n && Math.abs(profR(kFlat + 1) - profR(0)) < 0.06) kFlat++;
+      if (kFlat * PROF_STEP >= 1.5 - 1e-6) return;     // z=0 부터 평탄 Ø(Ø54.0 등)가 이미 표기됨
+      labelDefs.push({ zMid: 0, dia: r0, lenMm: 99, text: 'Ø' + r0.toFixed(1), isGrooveLb: true });
+    })();
+    // (2) 원호(G02/G03): 실제 파싱된 move 원호 반지름 r → R 치수 (최종 윤곽 위에 올라앉은 원호만, 중복은 정합도 높은 하나만)
+    var arcCands = [];
+    for (var amA = 0; amA < state.moves.length; amA++) {
+      var mvA = state.moves[amA];
+      if (!mvA.arc || !mvA.pts || mvA.pts.length < 3 || mvA.skipProfile || mvA.grooveW > 0) continue;
+      if (!(mvA.arc.r > 0)) continue;
+      var midA = mvA.pts[Math.floor(mvA.pts.length / 2)];
+      var kmA = Math.max(0, Math.min(n, Math.round(-midA.z / PROF_STEP)));
+      var dCirc = Math.sqrt(Math.pow(profile[kmA] - mvA.arc.cx / 2, 2) + Math.pow((-kmA * PROF_STEP) - mvA.arc.cz, 2));
+      var errA = Math.abs(dCirc - mvA.arc.r);
+      if (errA > 0.45) continue;                        // 황삭 패스 등 최종 윤곽이 아닌 원호 제외
+      arcCands.push({ zMid: -kmA * PROF_STEP, dia: profile[kmA] * 2, r: mvA.arc.r, err: errA });
+    }
+    arcCands.sort(function (a, b) { return a.err - b.err; });
+    for (var ac = 0; ac < arcCands.length; ac++) {
+      var ca = arcCands[ac], dupA = false;
+      for (var qA = 0; qA < labelDefs.length; qA++) {
+        var ldA = labelDefs[qA];
+        if (ldA.isArc && Math.abs(ldA.rArc - ca.r) < 0.05 && Math.abs(ldA.zMid - ca.zMid) < 0.7) { dupA = true; break; }
+      }
+      if (dupA) continue;
+      labelDefs.push({ zMid: ca.zMid, dia: ca.dia, lenMm: 99, text: 'R' + fmtDim(ca.r), isGrooveLb: true, isArc: true, rArc: ca.r });
+    }
+
+    // 레이아웃: 라벨 스택(지그재그 3단, 겹치면 자동으로 한 단씩 더 쌓음 — 겹침 0건) + 나사 브래킷 줄(맨 위).
+    // '가공 길이' 글자 ↔ 최상단 주석 사이 여백 ≥ 16px(글자 기준 ≥ 14px)가 되도록 mTop 을 반복 조정한다.
+    var hasThread = state.threads.length > 0;
+    var threadExtra = hasThread ? (10 + 2 * asc) : 0;
+    ctx.font = fs + 'px Pretendard, sans-serif';
+    function bpPass(mTopP) {
+      var availHP = cssH - mTopP - mBottom;
+      var scP = Math.min(availW / L, availHP / (stockDia * 1.15));
+      var cyP = mTopP + availHP / 2;
+      var Xp = function (z) { return mLeft + (z + L) * scP; };
+      var Yp = function (r) { return cyP - r * scP; };
+      var baseYp = Yp(stockR) - fs * 0.9;
+      var its = [];
+      for (var i = 0; i < labelDefs.length; i++) {
+        var ld = labelDefs[i];
+        if (!ld.isGrooveLb) {
+          if (ld.lenMm < 1.5 - 1e-6) continue;
+          if (ld.dia >= stockDia - 0.2) continue;
+          if (ld.dia < 1) continue;
+        }
+        its.push({ x: Xp(ld.zMid), ySurf: Yp(ld.dia / 2), text: ld.text, zMid: ld.zMid });
+      }
+      its.sort(function (a, b) { return a.x - b.x; });
+      // 나사 브래킷 글자 상자(맨 위 줄) — 서로 겹치면 오른쪽으로 밀어 배치
+      var ths = [];
+      var prevRight = -1e9;
+      for (var ti2 = 0; ti2 < state.threads.length; ti2++) {
+        var th2 = state.threads[ti2];
+        var tTxt2 = '나사 Ø' + th2.majorX.toFixed(1) + ' × F=' + th2.pitch + ' (피치 ' + th2.pitch + ')';
+        var tW2 = ctx.measureText(tTxt2).width;
+        var txLo2 = Math.min(Xp(th2.zStart), Xp(th2.zEnd)), txHi2 = Math.max(Xp(th2.zStart), Xp(th2.zEnd));
+        var tX2 = Math.round((txLo2 + txHi2) / 2 - tW2 / 2);
+        if (tX2 < prevRight + 6) tX2 = Math.round(prevRight + 6);
+        tX2 = Math.max(4, Math.min(cssW - tW2 - 4, tX2));
+        prevRight = tX2 + tW2;
+        ths.push({ text: tTxt2, w: tW2, x: tX2, txLo: txLo2, txHi: txHi2, cx: tX2 + tW2 / 2 });
+      }
+      // 라벨 레벨 배치(지그재그): 낮은 단부터 x 겹침이 없으면 배정, 아니면 한 단 위로
+      var lastX = [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9];
+      var used = 0;
+      for (var k2 = 0; k2 < its.length; k2++) {
+        var twP = ctx.measureText(its[k2].text).width;
+        var cxP = Math.max(twP / 2 + 2, Math.min(cssW - twP / 2 - 2, its[k2].x));
+        its[k2].tw = twP;
+        its[k2].cx = cxP;
+        var lv = 0;
+        for (; lv < lastX.length; lv++) if (cxP - twP / 2 > lastX[lv] + 5) break;
+        if (lv >= lastX.length) lv = lastX.length - 1;
+        its[k2].lv = lv;
+        lastX[lv] = cxP + twP / 2;
+        if (lv > used) used = lv;
+      }
+      var highestTop = baseYp - used * step - asc;
+      var topAnnotTop = highestTop - threadExtra;
+      var yLenP = Math.max(titleBottom + 9 + asc, topAnnotTop - 16);
+      var needYs = yLenP + 16 + threadExtra + used * step + asc + fs * 0.9;
+      var thBase = highestTop - 10 - asc;      // 나사 글자 baseline
+      var thLineY = thBase + 4;                // 나사 브래킷 선
+      return { mTop: mTopP, availH: availHP, sc: scP, cy: cyP, X: Xp, Y: Yp, baseY: baseYp, items: its, used: used, yLen: yLenP, needYs: needYs, ths: ths, thBase: thBase, thLineY: thLineY };
+    }
+    var mTop = fs * 5.8, pass = null;
+    for (var itPass = 0; itPass < 10; itPass++) {
+      pass = bpPass(mTop);
+      var YsNow = pass.Y(stockR);
+      if (YsNow >= pass.needYs - 0.25) break;
+      var hLim = (pass.availH / (stockDia * 1.15)) <= (availW / L);
+      mTop += (pass.needYs - YsNow) * (hLim ? 1.08 : 1.01);
+    }
+    pass = bpPass(mTop);
+    var sc = pass.sc, cy = pass.cy, X = pass.X, Y = pass.Y, baseY = pass.baseY, items = pass.items, maxUsed = pass.used, yLen = pass.yLen, ths = pass.ths, thBase = pass.thBase, thLineY = pass.thLineY;
+
+    // 외곽선 경로
+    ctx.beginPath();
+    ctx.moveTo(X(-n * PROF_STEP), Y(profile[n]));
+    for (var k1 = n - 1; k1 >= 0; k1--) ctx.lineTo(X(-k1 * PROF_STEP), Y(profile[k1]));
+    ctx.lineTo(X(0), Y(-profile[0]));
+    for (var k2 = 0; k2 <= n; k2++) ctx.lineTo(X(-k2 * PROF_STEP), Y(-profile[k2]));
+    ctx.lineTo(X(-n * PROF_STEP), Y(profile[n]));
+    ctx.closePath();
+    ctx.fillStyle = '#f4f7fc'; ctx.fill();
+    // 해칭
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = '#c5cfdf'; ctx.lineWidth = 0.8;
+    var stepH = 7;
+    for (var hx = -cssH; hx < cssW + cssH; hx += stepH) {
+      ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx + cssH, cssH); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(X(-n * PROF_STEP), Y(profile[n]));
+    for (var k3 = n - 1; k3 >= 0; k3--) ctx.lineTo(X(-k3 * PROF_STEP), Y(profile[k3]));
+    ctx.lineTo(X(0), Y(-profile[0]));
+    for (var k4 = 0; k4 <= n; k4++) ctx.lineTo(X(-k4 * PROF_STEP), Y(-profile[k4]));
+    ctx.closePath();
+    ctx.stroke();
+
+    // 중심선 (빨간 일점쇄선)
+    ctx.strokeStyle = '#d62828'; ctx.lineWidth = 1;
+    ctx.setLineDash([14, 4, 3, 4]);
+    ctx.beginPath(); ctx.moveTo(mLeft - 18, cy); ctx.lineTo(X(0) + 18, cy); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 소재 외경 치수 (왼쪽)
+    var dimX = mLeft - fs * 2.6;
+    ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(dimX, Y(stockR)); ctx.lineTo(dimX, Y(-stockR));
+    ctx.moveTo(dimX - 3, Y(stockR)); ctx.lineTo(dimX + 3, Y(stockR));
+    ctx.moveTo(dimX - 3, Y(-stockR)); ctx.lineTo(dimX + 3, Y(-stockR));
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(dimX - 5, cy);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = INK; ctx.font = 'bold ' + fs + 'px Pretendard, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Ø' + stockDia + ' (소재)', 0, 0);
+    ctx.restore();
+    ctx.textAlign = 'left';
+
+    // 전체(가공) 길이 치수 (위) — 라벨 스택 위로 16px 띄워 배치
+    if (machLen > 1) {
+      ctx.strokeStyle = INK; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(X(-machLen), yLen); ctx.lineTo(X(0), yLen);
+      ctx.moveTo(X(-machLen), yLen - 4); ctx.lineTo(X(-machLen), yLen + 8);
+      ctx.moveTo(X(0), yLen - 4); ctx.lineTo(X(0), yLen + 8);
+      ctx.stroke();
+    }
+    ctx.fillStyle = INK; ctx.font = 'bold ' + fs + 'px Pretendard, sans-serif';
+    var lenTxt = '가공 길이 ' + machLen.toFixed(1) + ' mm / 소재 ' + L + ' mm';
+    ctx.fillText(lenTxt, mLeft, yLen - 6);
+    var lenTxtW = ctx.measureText(lenTxt).width;
+
+    // 나사 구간 표기 (맨 위 브래킷 줄 — 글자 겹침은 bpPass 에서 처리)
+    for (var ti = 0; ti < ths.length; ti++) {
+      var thI = ths[ti];
+      ctx.strokeStyle = '#6a3fc9'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(thI.txLo, thLineY); ctx.lineTo(thI.txHi, thLineY);
+      ctx.moveTo(thI.txLo, thLineY - 4); ctx.lineTo(thI.txLo, thLineY + 4);
+      ctx.moveTo(thI.txHi, thLineY - 4); ctx.lineTo(thI.txHi, thLineY + 4);
+      ctx.stroke();
+      ctx.fillStyle = '#6a3fc9';
+      ctx.font = 'bold ' + fs + 'px Pretendard, sans-serif';
+      ctx.fillText(thI.text, thI.x, thBase);
+    }
+
+    // 단차 지름·홈 라벨 — 지시선(점 포함) 먼저, 그다음 라벨(흰 바탕으로 지시선 가림 → 겹침 0건·가독성 확보)
+    ctx.font = fs + 'px Pretendard, sans-serif';
+    for (var iti = 0; iti < items.length; iti++) {
+      var it = items[iti];
+      var ly = baseY - it.lv * step;
+      ctx.strokeStyle = '#5d6b7d'; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(it.x, it.ySurf); ctx.lineTo(it.x, ly + fs * 0.4);
+      if (Math.abs(it.cx - it.x) > 1.5) ctx.lineTo(it.cx, ly + fs * 0.4);
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(it.x, it.ySurf, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+    for (var itj = 0; itj < items.length; itj++) {
+      var it2 = items[itj];
+      var ly2 = baseY - it2.lv * step;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(it2.cx - it2.tw / 2 - 2.5, ly2 - asc - 1.5, it2.tw + 5, fs + 3.5);
+      ctx.fillStyle = INK;
+      ctx.fillText(it2.text, it2.cx - it2.tw / 2, ly2);
+    }
+
+    // 길이 치수 체인 (아래) — 기울기(모서리)가 바뀌는 곳을 경계로 잡는다
+    var slopePrev = function (k) {
+      var k2 = Math.max(0, k - 1);
+      if (k2 === k) return null;
+      return (profile[k2] - profile[k]) / ((k - k2) * PROF_STEP);
+    };
+    var slopeNext = function (k) {
+      var k2 = Math.min(n, k + 1);
+      if (k2 === k) return null;
+      return (profile[k] - profile[k2]) / ((k2 - k) * PROF_STEP);
+    };
+    var cand = [];
+    for (var bk = 1; bk <= maxKEnd; bk++) {
+      var sP = slopePrev(bk), sN = slopeNext(bk);
+      if (sP === null || sN === null) continue;
+      var dd = Math.abs(sN - sP);
+      if (dd > 0.35) cand.push({ z: -bk * PROF_STEP, d: dd });
+    }
+    var merged = [];
+    for (var ci2 = 0; ci2 < cand.length; ci2++) {
+      var c2 = cand[ci2];
+      var lastB = merged.length ? merged[merged.length - 1] : null;
+      if (lastB && Math.abs(lastB.z - c2.z) <= 1.5) {
+        if (c2.d > lastB.d) { lastB.z = c2.z; lastB.d = c2.d; }
+      } else merged.push({ z: c2.z, d: c2.d });
+    }
+    var bounds = [0];
+    for (var mi2 = 0; mi2 < merged.length; mi2++) {
+      if (Math.abs(merged[mi2].z - bounds[bounds.length - 1]) > 1.5) bounds.push(merged[mi2].z);
+    }
+    if (machLen > 1 && Math.abs(-machLen - bounds[bounds.length - 1]) > 1.0) bounds.push(-machLen);
+    for (var b2 = 0; b2 < bounds.length - 1; b2++) {
+      var zA = bounds[b2], zB2 = bounds[b2 + 1];
+      var lenS = Math.abs(zA - zB2);
+      if (lenS < 2.5) continue;
+      var xA = X(zB2), xB = X(zA);
+      var yD = Y(-stockR) + fs * 2.2;
+      ctx.strokeStyle = INK; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xA, yD); ctx.lineTo(xB, yD); ctx.moveTo(xA, yD - 4); ctx.lineTo(xA, yD + 4); ctx.moveTo(xB, yD - 4); ctx.lineTo(xB, yD + 4); ctx.stroke();
+      var lTxt = lenS.toFixed(1);
+      ctx.fillStyle = INK;
+      var lw2 = ctx.measureText(lTxt).width;
+      if (xB - xA > lw2 + 4) ctx.fillText(lTxt, (xA + xB) / 2 - lw2 / 2, yD - 4);
+      else ctx.fillText(lTxt, xB - lw2, yD - 4);
+    }
+
+    // 표제란 (우하단) — v4.0 보고서 시트에서는 생략(opts.legacyBox === false)
+    if (opts.legacyBox !== false) {
+    var usedTools = [];
+    for (var ui = 0; ui < state.moves.length; ui++) {
+      var tk = toolKey(state.moves[ui].tool);
+      if (usedTools.indexOf(tk) < 0) usedTools.push(tk);
+    }
+    var toolTxt = '—';
+    if (usedTools.length) {
+      var parts = [];
+      for (var ut = 0; ut < usedTools.length; ut++) {
+        var tc = toolCfg[usedTools[ut]];
+        parts.push(usedTools[ut] + ' ' + (tc ? TOOL_TYPES[tc.type].short : ''));
+      }
+      toolTxt = parts.join(' · ');
+    }
+    var tbW = Math.min(cssW * 0.62, 320);
+    var tbH = fs * 6.4;
+    var tbX = cssW - tbW - 8, tbY = cssH - tbH - 8;
+    ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fillRect(tbX, tbY, tbW, tbH);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.strokeRect(tbX, tbY, tbW, tbH);
+    ctx.lineWidth = 0.8;
+    for (var r = 1; r < 5; r++) {
+      ctx.beginPath(); ctx.moveTo(tbX, tbY + (tbH / 5) * r); ctx.lineTo(tbX + tbW, tbY + (tbH / 5) * r); ctx.stroke();
+    }
+    ctx.fillStyle = INK; ctx.font = 'bold ' + fs + 'px Pretendard, sans-serif';
+    var rows = [
+      '프로그램: ' + (state.programNo || '—') + '   |   소재: ' + mat.label,
+      '예상 가공 시간: ' + fmtSec(state.estTimeSec) + '   |   재질: ' + state.material,
+      '공구: ' + toolTxt,
+      '노즈R 보정: ' + ((state.compInfo && (state.compInfo.mode === 'G41' || state.compInfo.mode === 'G42')) ? state.compInfo.mode + ' 활성' : 'G40 (없음)'),
+      '간이 도면 (실제 공차·표면거칠기 별도 확인)'
+    ];
+    for (var rr2 = 0; rr2 < rows.length; rr2++) {
+      ctx.font = (rr2 === 4 ? 'bold ' : '') + fs + 'px Pretendard, sans-serif';
+      ctx.fillText(rows[rr2], tbX + 6, tbY + (tbH / 5) * rr2 + fs + 1);
+    }
+    }
+
+    // 상단 제목
+    ctx.fillStyle = INK; ctx.font = 'bold ' + (fs + 2) + 'px Pretendard, sans-serif';
+    ctx.fillText('단면 도면 — ' + (state.programNo || '프로그램') + ' (' + mat.label + ')', 10, fs + 8);
+  } catch (e) { /* 무시 */ }
+}
+
 // ---------------------------------------------------------------------
 // 진행률 바 있는 분석 실행
 // ---------------------------------------------------------------------
@@ -4797,6 +6711,39 @@ els.tabEdit.onclick = function () {
 };
 els.parseBtn.onclick = function () { runParseWithProgress(); };
 
+// 파일 불러오기 (.nc .txt .tap .gcode .cnc .min …)
+els.fileInput.onchange = function () {
+  try {
+    var f = els.fileInput.files && els.fileInput.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var buf = reader.result;
+        var text = '', enc = 'UTF-8';
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+        } catch (e1) {
+          try { text = new TextDecoder('euc-kr').decode(buf); enc = 'EUC-KR'; }
+          catch (e2) { text = new TextDecoder('utf-8').decode(buf); }
+        }
+        els.gcodeInput.value = text.replace(/\r\n?/g, '\n');
+        var btns = document.querySelectorAll('.sample-btn');
+        for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+        els.fileMsg.innerHTML = '📂 <b>' + esc(f.name) + '</b> 불러옴 (' + enc + ') — 자동 분석 시작!';
+        runParseWithProgress();
+      } catch (e) {
+        els.fileMsg.textContent = '파일을 읽지 못했어요: ' + (e && e.message ? e.message : '');
+      }
+    };
+    reader.onerror = function () { els.fileMsg.textContent = '파일을 읽지 못했어요 (FileReader 오류)'; };
+    reader.readAsArrayBuffer(f);
+    els.fileInput.value = '';
+  } catch (e) {
+    els.fileMsg.textContent = '파일을 읽지 못했어요';
+  }
+};
+
 var setupIds = ['stockDia', 'stockLen', 'chuckGrip', 'chuckPress', 'stockType', 'material', 'apInput'];
 var setupNumIds = { stockDia: 1, stockLen: 1, chuckGrip: 1, chuckPress: 1, apInput: 1 };
 var setupDebounceTimer = null;
@@ -4834,92 +6781,276 @@ var sampleBtns = document.querySelectorAll('.sample-btn');
 for (var sb = 0; sb < sampleBtns.length; sb++) {
   (function (btn) {
     btn.onclick = function () {
-      var key = btn.getAttribute('data-sample');
-      if (btn.getAttribute('data-locked') === '1' || !SAMPLES[key] || !LITE_SAMPLES[key]) {
-        openProModal('sample');
-        return;
-      }
       stopPlay();
       for (var i = 0; i < sampleBtns.length; i++) sampleBtns[i].classList.remove('active');
       btn.classList.add('active');
+      var key = btn.getAttribute('data-sample');
+      if (!SAMPLES[key]) return;
       els.gcodeInput.value = SAMPLES[key];
       els.material.value = 'S45C';
       els.apInput.value = '2.0';
-      // 무료 샘플 4종(샘플1 G71/G70 · 샘플2 충돌 시연 · 샘플3 나사+홈+원호 · 샘플4 드릴 G74) 모두 기본 세팅 (환봉 Ø60×90 · 물림 25 · 압력 22)
-      els.stockType.value = 'bar'; els.stockLen.value = '90'; els.chuckPress.value = '22';
-      els.stockDia.value = '60'; els.chuckGrip.value = '25';
+      if (key === 'pipe') {
+        els.stockType.value = 'pipe'; els.stockLen.value = '140'; els.chuckPress.value = '18';
+        els.stockDia.value = '60'; els.chuckGrip.value = '25';
+      } else if (key === 'shaft') {
+        // 샘플6 긴 환봉: S45C Ø40 · L=220 · 척 물림 35 → 돌출 185mm (L/D ≈ 4.6)
+        els.stockType.value = 'bar'; els.stockLen.value = '220'; els.chuckPress.value = '22';
+        els.stockDia.value = '40'; els.chuckGrip.value = '35';
+      } else if (key === 'face') {
+        els.stockType.value = 'bar'; els.stockLen.value = '60'; els.chuckPress.value = '22';
+        els.stockDia.value = '60'; els.chuckGrip.value = '25';
+      } else {
+        els.stockType.value = 'bar'; els.stockLen.value = '90'; els.chuckPress.value = '22';
+        els.stockDia.value = '60'; els.chuckGrip.value = '25';
+      }
       parseProgram();
       els.tabRun.click();
     };
   })(sampleBtns[sb]);
 }
 
-// 구간 필터 버튼 (Lite: 전체·황삭·정삭·홈·나사·드릴 모두 기본 포함)
+// 구간 필터 버튼
 (function () {
   try {
     var pfBtns = document.querySelectorAll('#phaseFilterRow .pf-btn');
     for (var pb = 0; pb < pfBtns.length; pb++) {
       (function (btn) {
-        btn.onclick = function () {
-          if (btn.getAttribute('data-locked') === '1') { openProModal('filter'); return; }
-          setPhaseFilter(btn.getAttribute('data-phase') || 'all');
-        };
+        btn.onclick = function () { setPhaseFilter(btn.getAttribute('data-phase') || 'all'); };
       })(pfBtns[pb]);
     }
   } catch (e) { /* 무시 */ }
 })();
 
-// ---------------------------------------------------------------------
-// Pro 안내 모달 (Lite 잠금 기능 공통 안내 — 결제·외부 링크 없음)
-// ---------------------------------------------------------------------
-var PRO_CTX = {
-  blueprint: '📐 완성 도면 보기 — Pro 기능',
-  tool: '🛠 공구 상세 설정 — Pro 기능',
-  file: '📂 파일 불러오기 — Pro 기능',
-  material: '🧱 소재 10종 확장 — Pro 기능',
-  coolant: '💧 M08 절삭유 · M07 에어 — Pro 기능',
-  report: '📄 보고서 출력 — Pro 기능',
-  sample: '📦 고급 샘플 · 고급 사이클 — Pro 기능'
+// 공구 설정 모달 이벤트
+els.toolModalBtn.onclick = function () { openToolModal(); };
+els.toolModalClose.onclick = function () { closeToolModal(); };
+els.toolModal.onclick = function (ev) { if (ev && ev.target === els.toolModal) closeToolModal(); };
+
+var toolTabBtns = els.toolTabs.querySelectorAll('.tool-tab');
+for (var tb = 0; tb < toolTabBtns.length; tb++) {
+  (function (tbBtn) {
+    tbBtn.onclick = function () {
+      if (cwOpen) closeCustomWizard();   // v4.0: 마법사 열린 채 슬롯을 바꾸면 편집 취소
+      previewTab = tbBtn.getAttribute('data-tool') || 'T01';
+      renderToolModal();
+    };
+  })(toolTabBtns[tb]);
+}
+
+els.tfType.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  var nt = els.tfType.value;
+  if (!TOOL_TYPES[nt]) return;
+  d.type = nt;
+  var m = TYPE_DEFAULT_MODEL[nt] || 'PCLNR 2525M-12';
+  if (nt === 'groove') {
+    if (!d.grooveW) d.grooveW = 4;
+    var wv0 = safeNum(d.grooveW, 4);
+    var mg = (Math.abs(wv0 - 1.6) < 1e-6) ? 'KTGFR 2525-1.6' : (Math.abs(wv0 - 2.15) < 1e-6 ? 'KTGFR 2525-2.15' : ('MGIVR 2525-' + Math.round(wv0)));
+    if (HOLDER_MODELS[mg] && HOLDER_MODELS[mg].type === 'groove') m = mg; else { d.grooveW = 4; m = 'MGIVR 2525-4'; }
+  } else if (nt === 'drill') {
+    if (!d.drillDia) d.drillDia = 8;
+    var md = 'SD-' + Math.round(safeNum(d.drillDia, 8));
+    if (HOLDER_MODELS[md]) m = md; else { d.drillDia = 8; m = 'SD-8'; }
+  }
+  applyModelToDraft(d, m);
+  if (nt === 'rough' && !d.noseR) d.noseR = 0.8;
+  if (nt === 'finish' && !d.noseR) d.noseR = 0.4;
+  if (nt === 'thread' && !d.noseR) d.noseR = 0.2;
+  renderToolModal();
 };
-function openProModal(kind) {
+els.tfModel.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  var m = els.tfModel.value;
+  if (HOLDER_MODELS[m]) applyModelToDraft(d, m);
+  renderToolModal();
+};
+els.tfInsert.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  var insK = els.tfInsert.value;
+  if (!INSERT_TYPES[insK]) return;
+  d.insert = insK;
+  d.model = defaultModelOf(d, insK);
+  var hm = HOLDER_MODELS[d.model];
+  if (hm) {
+    d.type = hm.type;
+    if (hm.angle !== undefined) d.angle = hm.angle;
+    if (hm.grooveW !== undefined) d.grooveW = hm.grooveW;
+    if (hm.drillDia !== undefined) d.drillDia = hm.drillDia;
+  }
+  renderToolModal();
+};
+els.tfGrade.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  d.grade = TIP_GRADES[els.tfGrade.value] ? els.tfGrade.value : 'P';
+  renderToolModal();
+};
+els.tfAngle.onchange = function () { if (!toolDraft) return; toolDraft[previewTab].angle = Number(els.tfAngle.value) || 80; renderToolModal(); };
+els.tfNose.onchange = function () { if (!toolDraft) return; toolDraft[previewTab].noseR = Number(els.tfNose.value) || 0.4; renderToolModal(); };
+els.tfGroove.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  d.grooveW = Number(els.tfGroove.value) || 4;
+  if (d.type === 'groove') syncModelFromWidth(d);
+  renderToolModal();
+};
+els.tfDrill.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  d.drillDia = Number(els.tfDrill.value) || 8;
+  if (d.type === 'drill') syncModelFromWidth(d);
+  renderToolModal();
+};
+// v3.8: 내경 보링 바 — 최소 가공 내경 ØDm · 바 지름 ØDs · 돌출 길이
+els.tfDm.oninput = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  var v = safeNum(els.tfDm.value, 0);
+  if (v > 0) d.dm = Math.max(2, Math.min(500, v));
+};
+els.tfDm.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  d.dm = Math.max(2, Math.min(500, safeNum(els.tfDm.value, dmOf(d) || 25)));
+  renderToolModal();
+};
+els.tfBarDia.oninput = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  var v = safeNum(els.tfBarDia.value, 0);
+  if (v > 0) d.barDia = Math.max(4, Math.min(100, v));
+};
+els.tfBarDia.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  d.barDia = Math.max(4, Math.min(100, safeNum(els.tfBarDia.value, barDiaOf(d) || 16)));
+  renderToolModal();
+};
+els.tfBarOverhang.oninput = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  var v = safeNum(els.tfBarOverhang.value, 0);
+  if (v > 0) d.barOverhang = Math.max(20, Math.min(500, v));
+};
+els.tfBarOverhang.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  d.barOverhang = Math.max(20, Math.min(500, safeNum(els.tfBarOverhang.value, barOverhangOf(d) || 150)));
+  renderToolModal();
+};
+els.tfGrooveDepth.oninput = function () {
+  if (!toolDraft) return;
+  toolDraft[previewTab].grooveDepth = Math.max(0.2, Math.min(200, safeNum(els.tfGrooveDepth.value, 20)));
+};
+els.tfGrooveDepth.onchange = function () {
+  if (!toolDraft) return;
+  var d = toolDraft[previewTab];
+  d.grooveDepth = Math.max(0.2, Math.min(200, safeNum(els.tfGrooveDepth.value, 20)));
+  renderToolModal();
+};
+els.tfThreadProf.onchange = function () {
+  if (!toolDraft) return;
+  toolDraft[previewTab].threadProf = (els.tfThreadProf.value === 'full') ? 'full' : 'partial';
+  renderToolModal();
+};
+els.tfHand.onchange = function () {
+  if (!toolDraft) return;
+  var v = els.tfHand.value;
+  toolDraft[previewTab].hand = (v === 'LH' || v === 'N') ? v : 'RH';
+  renderToolModal();
+};
+els.tfT.onchange = function () { toolMeta.T = els.tfT.value; renderCalcOut(); };
+els.tfFeed.oninput = function () { toolMeta.feed = Math.max(0.02, Math.min(1.0, safeNum(els.tfFeed.value, 0.12))); renderCalcOut(); };
+
+els.toolApplyBtn.onclick = function () {
   try {
-    if (!els.proModal) return;
-    if (els.proContextTag) {
-      if (kind && PRO_CTX[kind]) { els.proContextTag.textContent = PRO_CTX[kind]; els.proContextTag.style.display = 'inline-flex'; }
-      else { els.proContextTag.textContent = ''; els.proContextTag.style.display = 'none'; }
+    if (toolDraft) {
+      toolCfg = JSON.parse(JSON.stringify(toolDraft));
+      for (var k in toolCfg) ensureDraft(toolCfg[k]);
     }
-    els.proModal.classList.add('open');
-    els.proModal.setAttribute('aria-hidden', 'false');
-  } catch (e) { /* 무시 */ }
-}
-function closeProModal() {
-  try {
-    if (els.proModal) { els.proModal.classList.remove('open'); els.proModal.setAttribute('aria-hidden', 'true'); }
-  } catch (e) { /* 무시 */ }
-}
-els.proInfoBtn.onclick = function () { openProModal(''); };
-els.proModalClose.onclick = function () { closeProModal(); };
-els.proModalOk.onclick = function () { closeProModal(); };
-els.proModal.onclick = function (ev) { if (ev && ev.target === els.proModal) closeProModal(); };
-els.toolModalBtn.onclick = function () { openProModal('tool'); };
-els.blueprintBtn.onclick = function () { openProModal('blueprint'); };
-els.fileBtn.onclick = function () { openProModal('file'); };
-els.runCool.onclick = function () { openProModal('coolant'); };
+    closeToolModal();
+    stopPlay();
+    parseProgram();   // 공구 종류·홈 폭·노즈 R 변경을 경로·형상에 즉시 반영
+  } catch (e) { closeToolModal(); }
+};
+
+// v4.0: 공구 자유 조합 마법사 이벤트
 (function () {
-  try {
-    var chips = document.querySelectorAll('.lock-chip');
-    for (var lc = 0; lc < chips.length; lc++) {
-      (function (chip) {
-        chip.onclick = function () { openProModal(chip.getAttribute('data-pro') || ''); };
-      })(chips[lc]);
-    }
-  } catch (e) { /* 무시 */ }
+  var ids = ['cwSide', 'cwBase', 'cwTip', 'cwMount', 'cwLead', 'cwNose', 'cwProtrude', 'cwGrooveW', 'cwGrade', 'cwName'];
+  for (var i = 0; i < ids.length; i++) {
+    (function (id) {
+      var el = els[id];
+      if (!el || !el.addEventListener) return;
+      el.addEventListener('input', function () { onWizardInput(); });
+      el.addEventListener('change', function () { onWizardInput(); });
+    })(ids[i]);
+  }
+  if (els.cwSide) els.cwSide.onchange = function () {
+    if (els.cwSide.value === 'ID') { if (els.cwBase) els.cwBase.value = 'bar'; if (els.cwProtrude) els.cwProtrude.value = '2.5'; }
+    else { if (els.cwBase) els.cwBase.value = 'square'; if (els.cwProtrude) els.cwProtrude.value = '7'; }
+    onWizardInput();
+  };
+  if (els.cwBase) els.cwBase.onchange = function () {
+    if (els.cwProtrude) els.cwProtrude.value = (els.cwBase.value === 'bar') ? '2.5' : '7';
+    onWizardInput();
+  };
+  if (els.cwTip) els.cwTip.onchange = function () {
+    var tip = customTipOf(els.cwTip.value);
+    if (els.cwLead) els.cwLead.value = String(tip.lead);
+    onWizardInput();
+  };
+  if (els.cwOpenBtn) els.cwOpenBtn.onclick = function () { if (cwOpen) closeCustomWizard(); else openCustomWizard(); };
+  if (els.cwCancelBtn) els.cwCancelBtn.onclick = function () { closeCustomWizard(); };
+  if (els.cwApplyBtn) els.cwApplyBtn.onclick = function () { applyCustomWizard(); };
 })();
 
+// v4.0: 도면 보고서 표제란 입력 → 도면에 실시간 반영
+function updateReportField(key, value) {
+  var rep = state.report || (state.report = {});
+  rep[key] = value;
+  var fm = reportFieldMap();
+  for (var i = 0; i < fm.length; i++) if (fm[i][1] === key) { var el2 = els[fm[i][0]]; if (el2 && el2.value !== value) el2.value = value; }
+  try { if (els.bpModal && els.bpModal.classList.contains('open')) drawBlueprintCanvas(state.bpProfile || state.profile); } catch (e0) { /* 무시 */ }
+  return rep[key];
+}
+(function () {
+  var rf = [['bpDate', 'date'], ['bpTime', 'time'], ['bpWorker', 'worker'], ['bpPartNo', 'partNo'], ['bpPartName', 'partName'], ['bpQty', 'qty'], ['bpNote', 'note']];
+  for (var i = 0; i < rf.length; i++) {
+    (function (id, key) {
+      var el = els[id];
+      if (!el || !el.addEventListener) return;
+      var upd = function () { updateReportField(key, el.value); };
+      el.addEventListener('input', upd);
+      el.addEventListener('change', upd);
+    })(rf[i][0], rf[i][1]);
+  }
+  if (els.bpTimeNow) els.bpTimeNow.onclick = function () {
+    updateReportField('time', nowTimeStr());
+    if (els.bpTime) els.bpTime.value = state.report.time;
+  };
+})();
+
+// 도면 모달 (v4.0: 인쇄/PDF · PNG 저장)
+els.blueprintBtn.onclick = function () { openBlueprint(); };
+els.bpClose.onclick = function () { closeBlueprint(); };
+els.bpPrintBtn.onclick = function () { printBlueprintReport(); };
+els.bpPngBtn.onclick = function () { exportReportPNG(); };
+els.bpModal.onclick = function (ev) { if (ev && ev.target === els.bpModal) closeBlueprint(); };
+
 if (window.addEventListener) {
+  window.addEventListener('resize', function () {
+    try {
+      if (els.toolModal.classList.contains('open')) { renderToolModal(); }
+      if (els.bpModal.classList.contains('open')) { openBlueprint(); }
+    } catch (e) { /* 무시 */ }
+  });
   window.addEventListener('keydown', function (ev) {
     try {
-      if (ev && ev.key === 'Escape') { closeProModal(); }
+      if (ev && ev.key === 'Escape') { closeToolModal(); closeBlueprint(); }
     } catch (e) { /* 무시 */ }
   });
 }
