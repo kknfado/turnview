@@ -440,10 +440,10 @@
       <div class="legend">
         <span><i style="background:#ff6b6b"></i>급속(G00)</span>
         <span><i style="background:#58b4ff"></i>황삭(T01)</span>
-        <span><i style="background:#38d399"></i>정삭(T02)</span>
+        <span><i style="background:#38d399"></i>정삭(T05)</span>
         <span><i style="background:#ff9f43"></i>홈(T03)</span>
-        <span><i style="background:#b48cff"></i>나사(T04)</span>
-        <span><i style="background:#4dd0e1"></i>드릴(T05)</span>
+        <span><i style="background:#b48cff"></i>나사(T07)</span>
+        <span><i style="background:#4dd0e1"></i>드릴(T11)</span>
         <span><i style="background:#f6c90e"></i>칩</span>
       </div>
     </div>
@@ -578,7 +578,7 @@
     <p class="pro-lead">지금 보고 계신 <b>턴뷰 (TurnView) Lite</b>는 G71/G70 황삭·정삭, 홈(G75)·나사(G76)·드릴(G74) 가공, 전체 구간 필터, 충돌 경고, 공구 경로 애니메이션을 무료로 체험하는 맛보기판입니다. 아래 기능은 <b>턴뷰 Pro</b>에서 열립니다.</p>
     <ul class="pro-list">
       <li><span class="lock-badge">🔒 Pro</span><b>📐 완성 도면 보기 (2D 단면도)</b><span>최종 깎임 형상에서 자동 추출한 치수(Ø·C·R)·공구 목록·프로그램 요약 단면 도면</span></li>
-      <li><span class="lock-badge">🔒 Pro</span><b>🛠 공구 상세 설정</b><span>ISO 홀더 19종(TER 대형 나사·KTGFR 스냅링 홈 포함) · 팁 10종 · 재종 P/M/N/K/C(서멧) · 장착 방향(RH/LH/N) · 홈 최대 절입 깊이 · 나사 풀/부분 프로파일 · 노즈 R 보정 참고 계산</span></li>
+      <li><span class="lock-badge">🔒 Pro</span><b>🛠 공구 상세 설정</b><span>ISO 홀더 29종(내경 보링 바 4종 세트 8형번·SDJCR/SVJBR·TER 대형 나사·KTGFR 스냅링 홈 포함) · 팁 13종 · 재종 P/M/N/K/C(서멧) · 장착 방향(RH/LH/N) · 터렛 12포지션(외경 1·3·5·7·9·10 / 내경 2·4·6·8·11·12) · 최소 가공 내경 ØDm 간섭 경고 · 홈 최대 절입 깊이 · 나사 풀/부분 프로파일 · 노즈 R 보정 참고 계산</span></li>
       <li><span class="lock-badge">🔒 Pro</span><b>📂 파일 불러오기 (.nc/.txt)</b><span>.nc · .txt · .tap · .gcode · .cnc 파일을 불러와 바로 분석 (EUC-KR 자동 인식)</span></li>
       <li><span class="lock-badge">🔒 Pro</span><b>🧱 소재 10종 확장</b><span>S45C · SS400 · SCM440 · SUS304 · SUS316 · AL6061 · AL7075 · C3604 · POM · FC250 — 소재별 참고 Vc·절입 상한</span></li>
       <li><span class="lock-badge">🔒 Pro</span><b>💧 M08 절삭유 · M07 에어/미스트</b><span>프로그램의 M08/M07/M09 상태 배지와 절삭유·에어 이펙트</span></li>
@@ -646,10 +646,22 @@ var HOLDER_MODELS = {
   'SD-6':  { group: '드릴', type: 'drill', insert: '드릴 118°', drillDia: 6 },
   'SD-8':  { group: '드릴', type: 'drill', insert: '드릴 118°', drillDia: 8 },
   'SD-10': { group: '드릴', type: 'drill', insert: '드릴 118°', drillDia: 10 },
-  'SD-12': { group: '드릴', type: 'drill', insert: '드릴 118°', drillDia: 12 }
+  'SD-12': { group: '드릴', type: 'drill', insert: '드릴 118°', drillDia: 12 },
+  // v3.8: 외경 정삭(스크류 온 55°/35°) — SDJCR/SVJBR
+  'SDJCR 2525M-11': { group: '외경 정삭·프로파일', type: 'finish', insert: 'DCMT 55°', angle: 55, lead: 93, ic: 9.525, lh: 34, off: 7 },
+  'SVJBR 2525M-16': { group: '외경 정삭·프로파일', type: 'finish', insert: 'VCMT 35°', angle: 35, lead: 93, ic: 9.525, lh: 34, off: 7 },
+  // v3.8: 내경 보링 바 4종 세트 (가로 원통 바 · bore:true — barDia=ØDs 바 지름, dm=ØDm 최소 가공 내경, barOverhang=돌출 길이 참고)
+  'S25R-PCLNR 12':  { group: '내경 황삭', type: 'rough',  insert: 'CNMG 80°', angle: 80, lead: 95, ic: 12.7, lh: 30, off: 0, bore: true, barDia: 25, dm: 32, barOverhang: 200 },
+  'S20Q-SCLCR 09':  { group: '내경 황삭', type: 'rough',  insert: 'CCMT 80°', angle: 80, lead: 95, ic: 9.525, lh: 26, off: 0, bore: true, barDia: 20, dm: 27, barOverhang: 180 },
+  'S16Q-SVUCR 11':  { group: '내경 정삭', type: 'finish', insert: 'VCMT 35°', angle: 35, lead: 93, ic: 6.35, lh: 24, off: 0, bore: true, barDia: 16, dm: 20, barOverhang: 150 },
+  'S16Q-SDUCR 07':  { group: '내경 정삭', type: 'finish', insert: 'DCMT 55°', angle: 55, lead: 93, ic: 6.35, lh: 24, off: 0, bore: true, barDia: 16, dm: 22, barOverhang: 150 },
+  'SNR 0020Q16':    { group: '내경 나사', type: 'thread', insert: '나사 60°', angle: 60, lead: 90, ic: 9.525, lh: 26, off: 0, bore: true, barDia: 20, dm: 25, barOverhang: 150 },
+  'SIR 0020Q16':    { group: '내경 나사', type: 'thread', insert: '나사 60°', angle: 60, lead: 90, ic: 9.525, lh: 26, off: 0, bore: true, barDia: 20, dm: 25, barOverhang: 150 },
+  'TTIR 25-2':      { group: '내경 홈', type: 'groove', insert: '홈 사각', grooveW: 2, lh: 24, maxDepth: 20, bore: true, barDia: 25, dm: 28, barOverhang: 150 },
+  'TTIR 25-3':      { group: '내경 홈', type: 'groove', insert: '홈 사각', grooveW: 3, lh: 24, maxDepth: 20, bore: true, barDia: 25, dm: 30, barOverhang: 150 }
 };
 var INSERT_TYPES = {
-  'CNMG 80°':  { shape: 'rhombic', angle: 80, ic: 12.7,  models: ['PCLNR 2525M-12'],
+  'CNMG 80°':  { shape: 'rhombic', angle: 80, ic: 12.7,  models: ['PCLNR 2525M-12', 'S25R-PCLNR 12'],
     desc: 'CNMG 80° 마름모 인서트 — 두꺼운 날 2코너, 깊은 절입(황삭)에 강한 기본 바이트예요.' },
   'WNMG 80°':  { shape: 'trigon',  angle: 80, ic: 12.7,  models: ['MWLNR 2525M-08'],
     desc: 'WNMG 80° 트라이곤(볼록 육각) 인서트 — 코너가 6개라 황삭·다용도에 두루 좋아요.' },
@@ -661,14 +673,20 @@ var INSERT_TYPES = {
     desc: 'TNMG 60° 삼각 인서트 — 튼튼한 3코너, 93° 진입각 정삭·프로파일·모방 가공용.' },
   'RCMT 원형': { shape: 'round',   angle: 0,  ic: 12.7,  models: ['PRGCR 2525M-12'],
     desc: 'RCMT 원형 인서트 — 둥근 날 전체가 절삭날! 곡면·모방(카피) 가공에 좋아요.' },
-  '홈 사각':   { shape: 'groove',  models: ['MGIVR 2525-3', 'MGIVR 2525-4', 'MGIVR 2525-2', 'MGIVR 2525-5'],
+  '홈 사각':   { shape: 'groove',  models: ['MGIVR 2525-3', 'MGIVR 2525-4', 'MGIVR 2525-2', 'MGIVR 2525-5', 'TTIR 25-2', 'TTIR 25-3'],
     desc: '사각 납작 날 — 외경 홈·절단용. 설정한 홈 폭만큼 가공물에 실제로 파여요.' },
   '스냅링 홈 삼각': { shape: 'snap', angle: 60, ic: 3.2, models: ['KTGFR 2525-1.6', 'KTGFR 2525-2.15'],
     desc: '3코너 삼각 얇은 스냅링 홈 인서트 — 폭 1.6 / 2.15 mm 정밀 홈(스냅링·O링 홈)용. 날 돌출이 짧아 최대 절입 깊이 4.5 mm 까지예요.' },
-  '나사 60°':  { shape: 'thread',  angle: 60, ic: 9.525, models: ['SER 2525M-16', 'TER 2525M-22'],
+  '나사 60°':  { shape: 'thread',  angle: 60, ic: 9.525, models: ['SER 2525M-16', 'TER 2525M-22', 'SNR 0020Q16', 'SIR 0020Q16'],
     desc: '60° 삼각 뾰족 날 — 미터 나사(60°)용. 나사가공은 G97 고정 회전수로 하고, 피치 P≥5mm 대형 나사는 TER 2525M-22 탑클램프 홀더를 권장해요.' },
   '드릴 118°': { shape: 'drill',   models: ['SD-8', 'SD-12', 'SD-4', 'SD-6', 'SD-10'],
-    desc: '센터 드릴 — 단면 중심(G74 펙 드릴) 뚫기에 써요.' }
+    desc: '센터 드릴 — 단면 중심(G74 펙 드릴) 뚫기에 써요.' },
+  'CCMT 80°':  { shape: 'rhombic', angle: 80, ic: 9.525, models: ['S20Q-SCLCR 09'],
+    desc: 'CCMT 80° 마름모 인서트 — 내경 황삭 보링 바(S20Q-SCLCR 09)용. 스크류 온 여유각 인서트예요.' },
+  'DCMT 55°':  { shape: 'rhombic', angle: 55, ic: 9.525, models: ['SDJCR 2525M-11', 'S16Q-SDUCR 07'],
+    desc: 'DCMT 55° 마름모 인서트 — 외경 정삭(SDJCR 2525M-11)·내경 정삭 보링 바(S16Q-SDUCR 07)용. 진입각 93° 단차·테이퍼 정삭에 좋아요.' },
+  'VCMT 35°':  { shape: 'rhombic', angle: 35, ic: 9.525, models: ['SVJBR 2525M-16', 'S16Q-SVUCR 11'],
+    desc: 'VCMT 35° 뾰족 마름모 인서트 — 외경 정삭(SVJBR 2525M-16)·내경 정삭 보링 바(S16Q-SVUCR 11)용. 좁은 곳·모방 정삭에 좋아요.' }
 };
 var TYPE_DEFAULT_MODEL = { rough: 'PCLNR 2525M-12', finish: 'PDJNR 2525M-15', groove: 'MGIVR 2525-4', thread: 'SER 2525M-16', drill: 'SD-8' };
 var TIP_GRADES = {
@@ -751,12 +769,21 @@ function applyModelToDraft(d, m) {
   if (hm.drillDia !== undefined) d.drillDia = hm.drillDia;
   // v3.7: 모델별 기본 최대 절입 깊이 — 사용자가 직접 바꾼 값은 유지, 기본값이었거나 스냅링↔일반 홈 전환 시에는 프리셋으로
   if (hm.maxDepth !== undefined && (gdWasDefault || (prev && !!prev.snap !== !!hm.snap))) d.grooveDepth = hm.maxDepth;
+  // v3.8: 내경 보링 바 형번이면 ØDm·ØDs·돌출 길이를 그 형번 기본값으로
+  if (hm.bore) { d.dm = hm.dm; d.barDia = hm.barDia; d.barOverhang = hm.barOverhang; }
   return true;
 }
 function syncModelFromWidth(d) {
   if (!d) return;
   if (d.type === 'groove') {
     var wv = safeNum(d.grooveW, 4);
+    var curHmB = HOLDER_MODELS[d.model];
+    if (curHmB && curHmB.bore) {
+      // v3.8: 내경 홈 바(TTIR) — 폭 2/3 mm 만 TTIR 형번(외경 MGIVR/KTGFR 로 되돌리지 않는다)
+      var kb = (Math.abs(wv - 2) < 1e-6) ? 'TTIR 25-2' : (Math.abs(wv - 3) < 1e-6 ? 'TTIR 25-3' : null);
+      if (kb && HOLDER_MODELS[kb]) { d.model = kb; d.insert = HOLDER_MODELS[kb].insert; d.dm = HOLDER_MODELS[kb].dm; }
+      return;
+    }
     var prevM = HOLDER_MODELS[d.model] || null;
     var prevDef = (prevM && prevM.maxDepth !== undefined) ? prevM.maxDepth : null;
     var gdWasDef = (d.grooveDepth === undefined || d.grooveDepth === null || d.grooveDepth === '' || prevDef === null || Math.abs(safeNum(d.grooveDepth, -1) - prevDef) < 1e-6);
@@ -811,6 +838,12 @@ function ensureDraft(d) {
   if (!d.noseR) d.noseR = (d.type === 'finish' ? 0.4 : 0.8);
   if (!(safeNum(d.grooveDepth, 0) > 0)) d.grooveDepth = (hm && hm.maxDepth !== undefined) ? hm.maxDepth : 20;
   if (d.threadProf !== 'full' && d.threadProf !== 'partial') d.threadProf = 'partial';
+  // v3.8: 내경 보링 바 — ØDm(최소 가공 내경)·ØDs(바 지름)·돌출 길이 기본값
+  if (hm && hm.bore) {
+    if (!(safeNum(d.dm, 0) > 0)) d.dm = hm.dm;
+    if (!(safeNum(d.barDia, 0) > 0)) d.barDia = hm.barDia;
+    if (!(safeNum(d.barOverhang, 0) > 0)) d.barOverhang = hm.barOverhang;
+  }
   return d;
 }
 function leadOf(d) {
@@ -875,12 +908,20 @@ var T_DESC = {
 };
 
 // 터렛 공구 설정 (사용자가 공구 설정창에서 바꿈) — v3.4: ISO 형번(model)·팁 종류(insert)·팁 재종(grade) 포함
+// 터렛 12포지션 기본 배정 (v3.8) — 외경 슬롯 1·3·5·7·9·10번 / 내경 슬롯 2·4·6·8·11·12번 (슬롯별 도구는 바꿀 수 있음)
 var toolCfg = {
-  T01: { type: 'rough',  model: 'PCLNR 2525M-12', insert: 'CNMG 80°', grade: 'P', noseR: 0.8, grooveW: 4, angle: 80, drillDia: 8, hand: 'RH', grooveDepth: 20, threadProf: 'partial' },
-  T02: { type: 'finish', model: 'PDJNR 2525M-15', insert: 'DNMG 55°', grade: 'P', noseR: 0.4, grooveW: 4, angle: 55, drillDia: 8, hand: 'RH', grooveDepth: 20, threadProf: 'partial' },
-  T03: { type: 'groove', model: 'MGIVR 2525-4',   insert: '홈 사각',   grade: 'P', noseR: 0.2, grooveW: 4, angle: 90, drillDia: 8, hand: 'RH', grooveDepth: 20, threadProf: 'partial' },
-  T04: { type: 'thread', model: 'SER 2525M-16',   insert: '나사 60°',  grade: 'P', noseR: 0.2, grooveW: 4, angle: 60, drillDia: 8, hand: 'RH', grooveDepth: 20, threadProf: 'partial' },
-  T05: { type: 'drill',  model: 'SD-8',          insert: '드릴 118°', grade: 'P', noseR: 0.4, grooveW: 4, angle: 118, drillDia: 8, hand: 'RH', grooveDepth: 20, threadProf: 'partial' }
+  T01: { type: 'rough',  model: 'PCLNR 2525M-12', insert: 'CNMG 80°',       grade: 'P', noseR: 0.8, grooveW: 4, angle: 80,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial' },
+  T02: { type: 'rough',  model: 'S25R-PCLNR 12',  insert: 'CNMG 80°',       grade: 'P', noseR: 0.8, grooveW: 4, angle: 80,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial', dm: 32, barDia: 25, barOverhang: 200 },
+  T03: { type: 'groove', model: 'MGIVR 2525-4',   insert: '홈 사각',       grade: 'P', noseR: 0.2, grooveW: 4, angle: 90,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial' },
+  T04: { type: 'finish', model: 'S16Q-SVUCR 11',  insert: 'VCMT 35°',      grade: 'P', noseR: 0.2, grooveW: 4, angle: 35,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial', dm: 20, barDia: 16, barOverhang: 150 },
+  T05: { type: 'finish', model: 'SDJCR 2525M-11', insert: 'DCMT 55°',      grade: 'P', noseR: 0.4, grooveW: 4, angle: 55,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial' },
+  T06: { type: 'thread', model: 'SNR 0020Q16',    insert: '나사 60°',      grade: 'P', noseR: 0.2, grooveW: 4, angle: 60,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial', dm: 25, barDia: 20, barOverhang: 150 },
+  T07: { type: 'thread', model: 'SER 2525M-16',   insert: '나사 60°',      grade: 'P', noseR: 0.2, grooveW: 4, angle: 60,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial' },
+  T08: { type: 'groove', model: 'TTIR 25-2',      insert: '홈 사각',       grade: 'P', noseR: 0.2, grooveW: 2, angle: 90,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial', dm: 28, barDia: 25, barOverhang: 150 },
+  T09: { type: 'groove', model: 'KTGFR 2525-1.6', insert: '스냅링 홈 삼각', grade: 'P', noseR: 0.2, grooveW: 1.6, angle: 60, drillDia: 8, hand: 'RH', grooveDepth: 4.5, threadProf: 'partial' },
+  T10: { type: 'thread', model: 'TER 2525M-22',   insert: '나사 60°',      grade: 'P', noseR: 0.2, grooveW: 4, angle: 60,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial' },
+  T11: { type: 'drill',  model: 'SD-8',          insert: '드릴 118°',     grade: 'P', noseR: 0.4, grooveW: 4, angle: 118, drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial' },
+  T12: { type: 'finish', model: 'S16Q-SDUCR 07',  insert: 'DCMT 55°',      grade: 'P', noseR: 0.2, grooveW: 4, angle: 55,  drillDia: 8, hand: 'RH', grooveDepth: 20,  threadProf: 'partial', dm: 22, barDia: 16, barOverhang: 150 }
 };
 
 var SAMPLES = {
@@ -901,7 +942,7 @@ G01 X54.
 G01 Z-54.
 N200 G01 X62.
 G00 X100. Z80.
-T0202 (정삭 바이트)
+T0505 (정삭 바이트)
 G96 S220 M03
 G00 X64. Z2.
 G70 P100 Q200 F0.12 (정삭 마무리!)
@@ -938,7 +979,7 @@ N160 G01 X54. Z-49. (테이퍼)
 N170 G01 Z-54.
 N200 G01 X62.
 G00 X100. Z80.
-T0202 (정삭 바이트)
+T0505 (정삭 바이트)
 G96 S220 M03
 G00 X64. Z2.
 G70 P100 Q200 F0.12
@@ -949,7 +990,7 @@ G00 X62. Z-36.
 G75 R0.5
 G75 X38. Z-40. P1500 Q2000 R0.1 F0.06 (홈 Ø38, Z-32~-40 8mm 폭)
 G00 X100. Z80.
-T0404 (나사 바이트 60°)
+T0707 (나사 바이트 60°)
 G97 S600 M03 (나사 가공도 G97 고정 회전수!)
 G00 X43. Z3.
 G76 P020060 Q100 R0.05 (정삭 2회 · 60° · 최소 절입 0.1 · 정삭 여유 0.05)
@@ -966,7 +1007,7 @@ G00 X64. Z2.
 G01 X0. Z0. F0.15 (끝면 정면 가공)
 G00 X64. Z2.
 G00 X100. Z80.
-T0505 (센터 드릴 Ø8)
+T1111 (센터 드릴 Ø8)
 G97 S800 M03 (드릴은 고정 회전수 G97!)
 G00 X0. Z3.
 G74 R1.0
@@ -1127,6 +1168,7 @@ function micronToMm(val, hasDot) {
 function resetProfile() {
   var n = Math.max(20, Math.round(state.stockLen / PROF_STEP));
   state.profile = new Float32Array(n + 1);
+  state.boreProfile = new Float32Array(n + 1);   // v3.8: 내경 보링 바가 깎은 보어 안지름
   for (var i = 0; i <= n; i++) state.profile[i] = state.stockDia / 2;
 }
 
@@ -1145,6 +1187,7 @@ function cutZBand(zA, zB, r) {
 function applyCutToProfile(m) {
   try {
     if (!m || m.mode === 0 || m.skipProfile) return false;
+    if (m.bore) return applyBoreCut(m);   // v3.8: 내경 공구는 외경을 깎지 않고 보어를 키운다
     var cut = false;
     if (m.grooveW > 0) {
       var zA = Math.min(m.z1, m.z2);
@@ -1404,7 +1447,7 @@ function pushMove(T, nx, nz, mode, lineIdx, raw, phase, f, extra) {
     var mv = {
       lineIdx: lineIdx, raw: raw, mode: mode, x1: x1, z1: z1, x2: nx, z2: nz,
       pts: pts, arc: (mode === 2 || mode === 3) ? { cx: geo.cx, cz: geo.cz, r: geo.r } : null,
-      len: dist, tool: T.tool, toolType: tType, phase: ph, f: useF,
+      len: dist, tool: T.tool, toolType: tType, phase: ph, f: useF, bore: isBoreCfg(toolCfgOf(T.tool)),
       spMode: T.spMode, vc: T.vc, sRpm: T.sRpm, g50: T.g50, rpm: rpmEnd,
       spDir: T.spDir || 'M03', cool: T.cool || 'OFF',
       comp: T.comp, warn: '',
@@ -1525,6 +1568,7 @@ function execG71(T, blk, idx, raw) {
   if (pts.length < 2) { addWarn(T, idx, '줄 ' + (idx + 1) + ': G71 윤곽 점이 부족해요'); return; }
   var minX = Infinity;
   for (var i = 0; i < pts.length; i++) if (pts[i].x < minX) minX = pts[i].x;
+  checkBoreDmWarn(T, idx, minX);   // v3.8: 내경 보링 바 ØDm 간섭 검사
   var cycleStartX = T.x, cycleStartZ = T.z;
   var zClear = cycleStartZ;
   var startX = state.stockDia;
@@ -1566,6 +1610,10 @@ function execG70(T, blk, idx, raw) {
     addWarn(T, idx, '줄 ' + (idx + 1) + ': G70 P' + map.P + ' Q' + map.Q + ' — 윤곽 줄을 찾지 못했어요');
     return;
   }
+  // v3.8: G70 정삭 윤곽 최소 지름 — 내경 보링 바 ØDm 간섭 검사
+  var g70MinX = Infinity;
+  for (var g70i = 0; g70i < segs.length; g70i++) { var g70s = segs[g70i]; if (g70s.x1 < g70MinX) g70MinX = g70s.x1; if (g70s.x2 < g70MinX) g70MinX = g70s.x2; }
+  if (Number.isFinite(g70MinX)) checkBoreDmWarn(T, idx, g70MinX);
   var g70F = map.F !== undefined ? Math.max(0.005, map.F) : null;
   var csx = T.x, csz = T.z;
   for (var i = 0; i < segs.length; i++) {
@@ -1700,6 +1748,7 @@ function execG75(T, blk, idx, raw) {
       addWarn(T, idx, '줄 ' + (idx + 1) + ': ⚠ 홈 홀더 간섭 주의! (최대 절입 깊이 ' + fmtNumShort(gdLim75) + 'mm vs 가공 깊이 ' + fmtNumShort(gdDep75) + 'mm)');
     }
   }
+  checkBoreDmWarn(T, idx, targetX);   // v3.8: 내경 홈 바 ØDm 간섭 검사
   var zDir = (zEndTarget >= startZ) ? 1 : -1;
   var zLen = Math.abs(zEndTarget - startZ);
   var zPositions = [startZ];
@@ -1756,6 +1805,7 @@ function execG92(T, blk, idx, raw) {
   var g = T.g92;
   var nx = map.X !== undefined ? map.X : (map.U !== undefined ? g.startX + map.U : (g.lastX !== undefined ? g.lastX : g.startX));
   var nz = map.Z !== undefined ? map.Z : (map.W !== undefined ? g.startZ + map.W : (g.lastZ !== undefined ? g.lastZ : g.startZ));
+  checkBoreDmWarn(T, idx, Math.min(g.startX, nx));   // v3.8: 내경 나사 바 ØDm 간섭 검사
   g.lastX = nx; g.lastZ = nz;
   g.passIdx++;
   pushMove(T, g.startX, g.startZ, 0, idx, raw + ' [G92 시작점]', '급속', T.f, { safe: true });
@@ -1801,6 +1851,7 @@ function execG76(T, blk, idx, raw) {
   var targetX = map.X !== undefined ? map.X : (map.U !== undefined ? startX + map.U : startX);
   var zEnd = map.Z !== undefined ? map.Z : (map.W !== undefined ? startZ + map.W : startZ);
   if (Math.abs(zEnd - startZ) < 0.001) { addWarn(T, idx, '줄 ' + (idx + 1) + ': G76 에 Z(W) 나사 끝점이 없어요'); return; }
+  checkBoreDmWarn(T, idx, Math.min(startX, targetX));   // v3.8: 내경 나사 바 ØDm 간섭 검사
   var majorX = threadH !== null ? targetX + 2 * threadH : startX;
   var totalDepth = Math.max(0.05, (majorX - targetX) / 2);
   if (targetX >= majorX - 0.01) {
@@ -1928,6 +1979,7 @@ function stepBlock(T, blk, idx, rawText, isMain) {
     T.grooveTopX = nx;
   }
 
+  if (T.mode !== 0) checkBoreDmWarn(T, idx, nx);   // v3.8: G01/G02/G03 절삭 목표 지름 — 내경 ØDm 간섭 검사
   if (T.mode === 2 || T.mode === 3) {
     var geo = buildArc(T.x, T.z, nx, nz, T.mode, map.R, map.I, map.K);
     if (geo && geo.err) {
@@ -1995,7 +2047,7 @@ function parseProgram() {
         if (!tmap[key]) {
           tmap[key] = {
             zStart: Math.max(th.zStart, th.zEnd), zEnd: Math.min(th.zStart, th.zEnd),
-            majorX: th.majorX, minorX: th.minorX, pitch: th.pitch
+            majorX: th.majorX, minorX: th.minorX, pitch: th.pitch, bore: !!mv.bore
           };
         }
         tmap[key].minorX = Math.min(tmap[key].minorX, th.minorX);
@@ -2205,7 +2257,7 @@ function renderSetupAlerts() {
       if (wm.indexOf('척 물림 깊이 부족') === 0 || wm.indexOf('파이프 소재에 척 압력 높음') === 0 || wm.indexOf('척 압력 너무 낮음') === 0) {
         items.push({ lv: 'bad', text: wm });
       } else if (wm.indexOf('가공물 돌출비 L/D') === 0 || (wm.indexOf('절입 깊이') >= 0 && wm.indexOf('참고 상한') >= 0)
-        || wm.indexOf('홈 홀더 간섭 주의!') >= 0 || wm.indexOf('대형 피치 P≥5.0mm') >= 0) {
+        || wm.indexOf('홈 홀더 간섭 주의!') >= 0 || wm.indexOf('내경 보링 바 간섭 주의!') >= 0 || wm.indexOf('대형 피치 P≥5.0mm') >= 0) {
         items.push({ lv: 'warn', text: wm });   // Pro: 절입량 ap 초과 · 홈 최대 절입 깊이 초과 · 대형 피치 나사 소형 홀더 참고 주의
       }
     }
@@ -2437,7 +2489,8 @@ function infoToolSet(cur) {
     return;
   }
   var tt = TOOL_TYPES[cur.toolType] || TOOL_TYPES.rough;
-  els.infoTool.textContent = cur.tool + ' · ' + tt.label;
+  var curTc2 = toolCfgOf(cur.tool);
+  els.infoTool.textContent = cur.tool + ' · ' + (isBoreCfg(curTc2) ? '내경 ' : '') + tt.label;
 }
 
 // ---------------------------------------------------------------------
@@ -2661,7 +2714,8 @@ function buildToolGeom(cfg) {
   var grade = gradeOf(cfg.grade);
   var geom = { type: type, hand: hand, ops: [], insertColor: grade.tip, grade: grade.grp,
     insertKey: insKey, model: modelName, shape: shape, info: {} };
-  if (shape === 'groove') buildGrooveGeom(geom, cfg, modelName, hand);
+  if (modelName && HOLDER_MODELS[modelName] && HOLDER_MODELS[modelName].bore) buildBoreGeom(geom, cfg, modelName, hand);   // v3.8: 내경 보링 바(가로 원통)
+  else if (shape === 'groove') buildGrooveGeom(geom, cfg, modelName, hand);
   else if (shape === 'snap') buildSnapGrooveGeom(geom, cfg, modelName, hand);
   else if (shape === 'drill') buildDrillGeom(geom, cfg, modelName, hand);
   else if (shape === 'thread') {
@@ -3516,6 +3570,396 @@ function buildSnapGrooveGeom(geom, cfg, modelName, hand) {
   }
   geom.info = info;
 }
+// =====================================================================
+//  v3.8 — 내경 보링 바 (가로 원통 바 · ØDs/ØDm/돌출 길이) · ØDm 간섭 경고
+//  - 내경 4종: 황삭(S25R-PCLNR 12 · S20Q-SCLCR 09) · 정삭(S16Q-SVUCR 11 · S16Q-SDUCR 07)
+//              나사(SNR/SIR 0020Q16 — 16IR 60° 스크류 온) · 홈(TTIR 25-2/-3 — 사선 슬릿 + 상부 클램프 볼트)
+//  - 형상 좌표: 절삭점(내경 날끝) = (0,0), +x = +Z(심압대 쪽, 바가 뻗는 방향), +y = +X(가공물 바깥).
+//    내경 바는 절삭점 아래(보어 안쪽)로 가로 원통이 뻗는다: 바 윗면 y = -(ØDm − ØDs)/2, 바 중심 y = 윗면 − ØDs/2.
+//  - LH 는 paint(그리기) 단계에서 좌우 미러(외경 공구와 같은 규칙), N 은 RH 와 같은 형상.
+// =====================================================================
+var SLOT_SIDE = { T01: 'OD', T02: 'ID', T03: 'OD', T04: 'ID', T05: 'OD', T06: 'ID', T07: 'OD', T08: 'ID', T09: 'OD', T10: 'OD', T11: 'ID', T12: 'ID' };
+function slotSideOf(k) { return SLOT_SIDE[k] || 'OD'; }
+function slotSideName(k) { return slotSideOf(k) === 'ID' ? '내경' : '외경'; }
+function slotSubLabel(k, cfg) {
+  var tt = TOOL_TYPES[cfg && cfg.type] || TOOL_TYPES.rough;
+  if (cfg && isBoreCfg(cfg)) {
+    if (cfg.type === 'groove') return '내경 홈';
+    return '내경 ' + tt.short;
+  }
+  if (cfg && cfg.type === 'drill') return '드릴';
+  return tt.short;
+}
+function isBoreModel(m) { var hm = HOLDER_MODELS[m]; return !!(hm && hm.bore); }
+function isBoreCfg(cfg) { return !!(cfg && HOLDER_MODELS[cfg.model] && HOLDER_MODELS[cfg.model].bore); }
+// ØDm (최소 가공 내경): 설정값 우선, 없으면 모델 기본값. 내경 공구가 아니면 0
+function dmOf(cfg) {
+  var hm = (cfg && HOLDER_MODELS[cfg.model]) || null;
+  if (!hm || !hm.bore) return 0;
+  var def = (hm.dm !== undefined) ? hm.dm : 0;
+  var v = safeNum(cfg && cfg.dm, def);
+  if (!(v > 0)) v = def;
+  return Math.max(1, Math.min(500, v));
+}
+// ØDs (바 지름)
+function barDiaOf(cfg) {
+  var hm = (cfg && HOLDER_MODELS[cfg.model]) || null;
+  var def = (hm && hm.barDia !== undefined) ? hm.barDia : 16;
+  var v = safeNum(cfg && cfg.barDia, def);
+  if (!(v > 0)) v = def;
+  return Math.max(2, Math.min(120, v));
+}
+// 돌출 길이 (참고, mm)
+function barOverhangOf(cfg) {
+  var hm = (cfg && HOLDER_MODELS[cfg.model]) || null;
+  var def = (hm && hm.barOverhang !== undefined) ? hm.barOverhang : 150;
+  var v = safeNum(cfg && cfg.barOverhang, def);
+  if (!(v > 0)) v = def;
+  return Math.max(10, Math.min(600, v));
+}
+
+// v3.8: 내경 보링 바 ØDm 간섭 경고 — 절삭 목표 지름 X < ØDm 이면 경고 (X == ØDm 경계는 통과)
+function checkBoreDmWarn(T, idx, targetDia) {
+  var cfg = toolCfgOf(T.tool);
+  if (!isBoreCfg(cfg)) return;
+  var dm = dmOf(cfg);
+  if (!(dm > 0)) return;
+  var d = Math.abs(Number(targetDia));
+  if (!Number.isFinite(d)) return;
+  if (d < dm - 1e-6) {
+    addWarn(T, idx, '줄 ' + (idx + 1) + ': ⚠ 내경 보링 바 간섭 주의! (최소 내경 ØDm ' + fmtNumShort(dm) + 'mm vs 가공 지름 Ø' + fmtNumShort(d) + 'mm — 칩 배출·바 충돌 위험)');
+  }
+}
+
+// 인서트 외곽을 y축 대칭으로 뒤집는다 (외경용 윗인서트 → 내경용 아랫인서트)
+function gMirrorY(p) { return p ? gV(p.x, -p.y) : p; }
+function mirrorInsY(ins) {
+  var o = {};
+  for (var k in ins) o[k] = ins[k];
+  o.pts = ins.pts.map(gMirrorY);
+  o.P = gMirrorY(ins.P); o.C = gMirrorY(ins.C); o.A1 = gMirrorY(ins.A1); o.A2 = gMirrorY(ins.A2);
+  o.F = ins.F ? gMirrorY(ins.F) : ins.F; o.T1 = gMirrorY(ins.T1); o.T2 = gMirrorY(ins.T2);
+  o.d1 = ins.d1 ? gMirrorY(ins.d1) : ins.d1; o.d2 = ins.d2 ? gMirrorY(ins.d2) : ins.d2;
+  o.beta = -ins.beta;
+  return o;
+}
+
+// 가로 원통 바 본체 — 오른쪽(+Z) 끝에 챔퍼·파단선, 원통 하이라이트 띠(단면 하이라이트)·중심선
+function pushBoreBar(ops, xEnd, yTop, rB, fillTok, breakX) {
+  var yBot = yTop - 2 * rB, ch = Math.min(2.4, rB * 0.34), yC = yTop - rB;
+  var pts = [gV(0, yTop), gV(xEnd - ch, yTop), gV(xEnd, yTop - ch), gV(xEnd, yBot + ch), gV(xEnd - ch, yBot), gV(0, yBot)];
+  ops.push({ t: 'poly', pts: pts, fill: fillTok, stroke: '#0c1219', lw: 1.6 });
+  // 단면(원통) 하이라이트 띠 — 윗쪽 1/4 밝은 띠, 아래쪽 음영 띠
+  ops.push({ t: 'poly', pts: [gV(2.2, yTop - 1.15), gV(xEnd - ch - 0.6, yTop - 1.15), gV(xEnd - ch - 0.6, yTop - rB * 0.46), gV(2.2, yTop - rB * 0.46)], fill: 'rgba(255,255,255,.13)', stroke: null });
+  ops.push({ t: 'poly', pts: [gV(2.2, yTop - rB * 1.56), gV(xEnd - ch - 0.6, yTop - rB * 1.56), gV(xEnd - ch - 0.6, yBot + 1.15), gV(2.2, yBot + 1.15)], fill: 'rgba(0,0,0,.22)', stroke: null });
+  ops.push({ t: 'line', pts: [gV(1.8, yTop - 0.55), gV(xEnd - ch - 0.3, yTop - 0.55)], stroke: 'rgba(255,255,255,.22)', lw: 1.0, minPx: 2.2 });
+  // 원통 중심선(점선)
+  ops.push({ t: 'line', pts: [gV(0.8, yC), gV(xEnd - 1.6, yC)], stroke: 'rgba(210,225,245,.32)', lw: 1.0, dash: [5, 3.2], minPx: 2.2 });
+  // 파단선(실제 돌출 길이를 축약)
+  if (breakX !== undefined && breakX !== null) pushBoreBreakLine(ops, breakX, yTop - 0.2, yBot + 0.2);
+}
+// 가로 바용 파단선(세로 지그재그 — 바 높이를 가로질러)
+function pushBoreBreakLine(ops, xC, yTop, yBot) {
+  var n = 7, pD = [], pL = [];
+  for (var i = 0; i <= n; i++) {
+    var yy = yTop + (yBot - yTop) * i / n;
+    var xx = xC + ((i % 2) ? 1.25 : -1.25);
+    pD.push(gV(xx, yy));
+    pL.push(gV(xx + 0.95, yy));
+  }
+  ops.push({ t: 'line', pts: pD, stroke: '#0c1015', lw: 1.8 });
+  ops.push({ t: 'line', pts: pL, stroke: 'rgba(210,225,245,.30)', lw: 1.0, minPx: 2.4 });
+}
+
+function buildBoreGeom(geom, cfg, modelName, hand) {
+  var hm = HOLDER_MODELS[modelName] || {};
+  var ops = geom.ops;
+  var dm = dmOf(cfg) || hm.dm || 25;
+  var barDia = Math.min(barDiaOf(cfg), Math.max(2, dm - 0.6));
+  var rB = barDia / 2;
+  var tOff = Math.max(0.3, (dm - barDia) / 2);
+  var yTop = -tOff, yBot = yTop - barDia;
+  var xEnd = 62, breakX = 49;
+  var kind = (hm.type === 'groove') ? 'groove' : ((hm.type === 'thread') ? 'thread' : ((hm.type === 'finish') ? 'finish' : 'rough'));
+  var info = { shape: 'bore', kind: kind, bore: true, model: modelName, insert: hm.insert, barDia: barDia, dm: dm,
+    barOverhang: barOverhangOf(cfg), xEnd: xEnd, yTop: yTop, yBot: yBot, rB: rB, tOff: tOff, noseR: safeNum(cfg.noseR, 0.4), lh: hm.lh || 26 };
+  if (kind === 'groove') buildBoreGrooveBody(geom, cfg, modelName, hm, info, xEnd, breakX);
+  else if (kind === 'thread') buildBoreThreadBody(geom, cfg, modelName, hm, info, xEnd, breakX);
+  else buildBoreTurnBody(geom, cfg, modelName, hm, info, xEnd, breakX);
+  geom.info = info;
+  geom.shape = 'bore';
+}
+
+// 내경 황삭·정삭 — 가로 원통 바 + 포켓 + 마름모 인서트(아래로 파묻힘) + 황삭=핑거 클램프·Torx 볼트 / 정삭=중앙 Torx 스크류
+function buildBoreTurnBody(geom, cfg, modelName, hm, info, xEnd, breakX) {
+  var ops = geom.ops;
+  var it = INSERT_TYPES[hm.insert] || {};
+  var ang = safeNum(hm.angle !== undefined ? hm.angle : it.angle, 80);
+  var ic = (hm.ic !== undefined) ? hm.ic : ((ang === 35) ? 9.525 : 12.7);
+  var lead = (hm.lead !== undefined) ? hm.lead : ((ang === 55 || ang === 35) ? 93 : 95);
+  var noseR = Math.max(0.05, safeNum(cfg.noseR, 0.4));
+  var betaDeg = (180 - lead) - ang / 2;
+  var tRim = 0.8;
+  var kRim = 1 + tRim / (ic / 2);
+  var insBase, ins, Hc;
+  // v3.8: 35° V 인서트처럼 긴 대각선이 바 지름 밖으로 빠지지 않도록 인서트 기울기를 조금씩 눕힌다(포켓 림까지 바 아랫면 안에)
+  for (var bi = 0; bi < 7; bi++) {
+    insBase = buildInsertOutline(ang, ic, noseR, betaDeg, false);
+    ins = mirrorInsY(insBase);
+    Hc = gMul(gAdd(ins.P, ins.F), 0.5);
+    var rimY = Hc.y + (ins.F.y - Hc.y) * kRim;
+    if (rimY >= info.yBot - 0.15 || betaDeg <= 14) break;
+    betaDeg *= 0.84;
+  }
+  var yTop = info.yTop, rB = info.rB;
+  // 1) 가로 원통 보링 바 본체
+  pushBoreBar(ops, xEnd, yTop, rB, 'steel', breakX);
+  // 2) 인서트 포켓(어두운 림) — 바 표면 안쪽(y ≤ yTop)에 파인 자리
+  var seatPoly = gClipPoly(gScalePts(ins.pts, Hc, kRim), 0, -1, yTop);
+  ops.push({ t: 'poly', pts: seatPoly, fill: '#262e3a', stroke: '#0a0e13', lw: 0.9 });
+  // 3) 인서트(절삭 코너가 (0,0) 에서 윗면 위로 살짝 돌출)
+  ops.push({ t: 'poly', pts: ins.pts, fill: 'insert', stroke: '#141008', lw: 1.5 });
+  var ridge = ins.F ? [ins.T1, ins.A1, ins.F, ins.A2, ins.T2] : [ins.T1, ins.A1, ins.A2, ins.T2];
+  ops.push({ t: 'line', pts: ridge, stroke: 'rgba(255,255,255,.42)', lw: 1.0, minPx: 2.4 });
+  // 4) 고정: 황삭 = 핑거 클램프 + 별(Torx) 볼트 1개 · 정삭 = 중앙 별(Torx) 스크류 1개(스크류 온)
+  var holeR = Math.max(1.2, ic * 0.165);
+  var uDir = gNorm(gSub(ins.F, ins.P));
+  if (info.kind === 'rough') {
+    var boltC = gAdd(ins.F, gMul(uDir, 4.3));
+    var armR = Math.max(1.35, Math.min(1.9, ic * 0.13));
+    pushFingerClamp(ops, Hc, boltC, holeR, armR);
+    pushTorxBolt(ops, boltC, 2.5);
+    info.boltC = boltC; info.clamp = 'finger';
+  } else {
+    var rs = Math.max(1.1, ic * 0.24);
+    pushTorxScrew(ops, Hc, rs);
+    info.boltC = Hc; info.clamp = 'screw';
+  }
+  info.ins = ins; info.Hc = Hc; info.ic = ic; info.ang = ang; info.lead = lead;
+  info.sec = Math.max(0, 180 - lead - ang); info.noseR = ins.r; info.plane = (180 - lead);
+}
+
+// 내경 나사 — SNR/SIR 0020Q16: 검은 산화 가로 원통 바 + 16IR(60°) 삼각 인서트(목 파임 실루엣) + 중앙 Torx 스크류 1개
+function buildBoreThreadBody(geom, cfg, modelName, hm, info, xEnd, breakX) {
+  var ops = geom.ops;
+  var ic = (hm.ic !== undefined) ? hm.ic : 9.525;
+  var noseR = Math.max(0.05, safeNum(cfg.noseR, 0.2));
+  var insBase = buildInsertOutline(60, ic, noseR, 90, true);
+  insBase.pts = gThreadInsert16ER(insBase, ic);                     // 16ER/16IR 실루엣 — 변 가운데가 목 파인 삼각
+  var ins = mirrorInsY(insBase);
+  var Hc = gV(0, (ins.A1.y + ins.A2.y + ins.P.y) / 3);
+  ins.ridge = gScalePts(ins.pts, Hc, 0.70);
+  var yTop = info.yTop, rB = info.rB;
+  // 1) 가로 원통 보링 바(검은 산화 바디 — 사진 photo-9fe0b046)
+  pushBoreBar(ops, xEnd, yTop, rB, 'body', breakX);
+  // 2) 헤드 상면 플랫(사선 절개 하이라이트) — 사진의 끝단 플랫 면
+  ops.push({ t: 'line', pts: [gV(0.9, yTop - 0.65), gV(22.0, yTop - 0.65)], stroke: 'rgba(210,225,245,.30)', lw: 1.2, minPx: 2.2 });
+  ops.push({ t: 'line', pts: [gV(20.6, yTop - 0.65), gV(24.8, yTop - 2.4)], stroke: 'rgba(210,225,245,.22)', lw: 1.1, minPx: 2.2 });
+  // 3) 포켓 림 → 심(anvil, 회색 초경) → 16IR 인서트
+  var tRim = 1.5, kRim = 1 + tRim / (ic / 2);
+  var seatPoly = gClipPoly(gClipPoly(gClipPoly(gScalePts(ins.pts, Hc, kRim), 0, -1, yTop), -1, 0, rB - 0.5), 1, 0, rB - 0.5);
+  ops.push({ t: 'poly', pts: seatPoly, fill: '#262e3a', stroke: '#0a0e13', lw: 0.9 });
+  var kShim = 1 + 0.7 / (ic / 2);
+  var shimPoly = gClipPoly(gClipPoly(gClipPoly(gScalePts(ins.pts, Hc, kShim), 0, -1, yTop), -1, 0, rB - 0.7), 1, 0, rB - 0.7);
+  ops.push({ t: 'poly', pts: shimPoly, fill: '#66727f', stroke: '#10161d', lw: 0.7 });
+  ops.push({ t: 'poly', pts: ins.pts, fill: 'insert', stroke: '#141008', lw: 1.5 });
+  ops.push({ t: 'poly', pts: ins.ridge, fill: 'rgba(0,0,0,.10)', stroke: 'rgba(255,255,255,.30)', lw: 0.9, minPx: 2.2 });
+  ops.push({ t: 'line', pts: [ins.T1, ins.A1], stroke: 'rgba(255,255,255,.42)', lw: 1.0, minPx: 2.4 });
+  ops.push({ t: 'line', pts: [ins.T2, ins.A2], stroke: 'rgba(255,255,255,.42)', lw: 1.0, minPx: 2.4 });
+  // 4) 중앙 별(Torx) 스크류 1개 (스크류 온 — 16IR 중앙 체결)
+  var rs = Math.max(1.7, ic * 0.235);
+  pushTorxScrew(ops, Hc, rs);
+  info.ins = ins; info.Hc = Hc; info.ic = ic; info.noseR = ins.r; info.lead = 90; info.sec = 30;
+  info.clamp = 'screw'; info.boltC = Hc; info.screwR = rs; info.threadInsert = true;
+}
+
+// 내경 홈 — TTIR 25-2 / -3 (BLUETEC 실물 참고 photo-6aabf00a): 은색 가로 원통 + 사선 슬릿 + 상부 육각 소켓 볼트 + 날 폭 w 날
+function buildBoreGrooveBody(geom, cfg, modelName, hm, info, xEnd, breakX) {
+  var ops = geom.ops;
+  var w = (hm.grooveW !== undefined) ? hm.grooveW : safeNum(cfg.grooveW, 2);
+  w = Math.max(1.0, Math.min(8, w));
+  var yTop = info.yTop, yBot = info.yBot, rB = info.rB;
+  // 1) 가로 원통 보링 바(은색 BLUETEC 바디)
+  pushBoreBar(ops, xEnd, yTop, rB, 'steel2', breakX);
+  // 2) 날 받침 포켓(어두운 림) + 홈 폭 w 인서트(절삭점 (0,0) 에서 아래로)
+  var bladeH = Math.max(3.4, Math.min(6.8, rB * 0.46));
+  ops.push({ t: 'poly', pts: gRectPts(0, -bladeH - 1.3, w + 4.6, yTop), fill: '#262e3a', stroke: '#0a0e13', lw: 0.9 });   // 포켓 림(바 윗면 안쪽)
+  ops.push({ t: 'poly', pts: gRectPts(0, -bladeH, w, 0), fill: 'insert', stroke: '#141008', lw: 1.5 });                          // 날(홈 폭 w) — 절삭점(0,0) 꼭대기
+  ops.push({ t: 'line', pts: [gV(0.35, -0.5), gV(0.35, -bladeH + 0.45)], stroke: 'rgba(255,255,255,.45)', lw: 1.0, minPx: 2.4 });
+  ops.push({ t: 'line', pts: [gV(w - 0.3, -0.35), gV(w - 0.3, -bladeH + 0.3)], stroke: 'rgba(0,0,0,.35)', lw: 1.0, minPx: 2.4 });
+  // 3) 사선 슬릿(클램프 플렉서) — 두 개의 평행 사선
+  var sx0 = Math.max(w + 8.5, 11.0), sl = Math.max(4.5, Math.min(7.5, rB * 0.55));
+  var x1a = sx0, y1a = yTop - 0.4, x1b = sx0 + sl, y1b = yBot + 0.4;
+  ops.push({ t: 'line', pts: [gV(x1a, y1a), gV(x1b, y1b)], stroke: '#0c1015', lw: 1.9 });
+  ops.push({ t: 'line', pts: [gV(x1a + 1.25, y1a), gV(x1b + 1.25, y1b)], stroke: '#0c1015', lw: 1.9 });
+  ops.push({ t: 'line', pts: [gV(x1a + 0.62, y1a - 0.6), gV(x1b + 0.62, y1b + 0.6)], stroke: 'rgba(255,255,255,.22)', lw: 0.9, minPx: 2.2 });
+  // 4) 상부 클램프 육각 소켓 볼트 — 사선 슬릿 앞(절삭점 쪽) 위면
+  var boltC = gV(Math.max(w + 3.9, sx0 - 3.4), yTop - rB * 0.50);
+  ops.push({ t: 'circle', x: boltC.x, y: boltC.y, r: 3.05, fill: '#141a21', stroke: '#05080c', lw: 1.0 });
+  ops.push({ t: 'circle', x: boltC.x, y: boltC.y, r: 2.45, fill: 'bolt', stroke: '#0c1219', lw: 1.2 });
+  ops.push({ t: 'circle', x: boltC.x, y: boltC.y, r: 1.65, fill: '#232c37', stroke: '#8e9aab', lw: 0.8 });
+  ops.push({ t: 'poly', pts: gHexPts(boltC.x, boltC.y, 1.18), fill: '#0b0f14', stroke: '#05080c', lw: 0.7, minPx: 2.4 });
+  info.w = w; info.bladeH = bladeH; info.slit = { x0: sx0, x1: sx0 + sl, gap: 1.25 }; info.boltC = boltC;
+  info.clamp = 'hexsocket'; info.noseR = 0.2; info.lead = 90; info.sec = 0;
+}
+
+// ---- 내경 보링 바 미리보기 렌더 (Pro 공구 설정 모달 #toolPreview) ----
+function drawBorePreviewCanvas(ctx, w, h, d, geom, hand, tabKey, tt, gradeInfo) {
+  var info = geom.info, b = geom.bounds;
+  var padL = 12, padR = 12, topBand = 64, bottomBand = 26;
+  var availW = w - padL - padR, availH = h - topBand - bottomBand;
+  var bw = Math.max(1, b.maxX - b.minX);
+  var yLow = Math.min(b.minY, -info.dm);
+  var bh = Math.max(1, Math.max(b.maxY, 0) - yLow);
+  var px = Math.min(availW / bw, availH / bh);
+  px = Math.max(2.6, Math.min(26, px));
+  var leftX = padL + Math.max(0, (availW - bw * px) / 2);
+  var mir = (hand === 'LH') ? -1 : 1;
+  var ox = (hand === 'LH') ? (leftX + b.maxX * px) : (leftX - b.minX * px);
+  var oy = topBand + Math.max(b.maxY, 0) * px;
+  var toSX = function (mx) { return ox + mir * mx * px; };
+  var toSY = function (my) { return oy - my * px; };
+  // 2mm 격자
+  var gstep = px * 2;
+  ctx.strokeStyle = 'rgba(120,140,165,.10)'; ctx.lineWidth = 1;
+  var gx0 = ((ox % gstep) + gstep) % gstep, gy0 = ((oy % gstep) + gstep) % gstep;
+  for (var gx = gx0; gx < w; gx += gstep) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+  for (var gy = gy0; gy < h; gy += gstep) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+  // 가공물(내경 벽) — 절삭점(내경 면) 위쪽 띠. 절삭점 아래는 보어(빈 공간)
+  ctx.fillStyle = 'rgba(120,140,165,.16)'; ctx.fillRect(padL, topBand - 20, w - padL - padR, 20);
+  ctx.strokeStyle = '#5d6b7d'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(padL, oy); ctx.lineTo(w - padR, oy); ctx.stroke();
+  // 공구 형상
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(mir * px, -px); paintToolGeom(ctx, geom, null, px); ctx.restore();
+
+  // 보조 표시 — 노즈 R 점선 원(황삭·정삭) · 60° 산각 호(나사)
+  if (info.kind === 'rough' || info.kind === 'finish') {
+    var rN = Math.max(info.noseR, 1.0);
+    ctx.save(); ctx.strokeStyle = '#f6c90e'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.arc(toSX(0), toSY(-rN), rN * px, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  if (info.kind === 'thread') {
+    ctx.save(); ctx.strokeStyle = 'rgba(203,184,255,.85)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(toSX(0), toSY(0), 4.2 * px, 70 * Math.PI / 180, 110 * Math.PI / 180); ctx.stroke(); ctx.restore();
+  }
+
+  // ØDm 한계선 (가공 지름 한계) — 절삭점(y=0)에서 ØDm 아래 보어 반대쪽 벽
+  var yDm = oy + info.dm * px;
+  var yBarT = oy + (-info.yTop) * px, yBarB = oy + (-info.yBot) * px;
+  ctx.save(); ctx.strokeStyle = 'rgba(246,201,14,.60)'; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, yDm); ctx.lineTo(w - padR, yDm); ctx.stroke(); ctx.restore();
+
+  // ---- 글자 (화면 좌표) ----
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#eef2f6'; ctx.font = 'bold 12px Pretendard, sans-serif';
+  ctx.fillText(tabKey + ' · ' + tt.label + ' · ' + insertLabel(d) + ' · ' + gradeInfo.short, 12, 18);
+  var handTag = (hand === 'LH') ? 'LH(왼손)' : (hand === 'N' ? 'N(중립)' : 'RH(오른손)');
+  var subFull, subMid, subMin;
+  if (info.kind === 'groove') {
+    subFull = handTag + ' · ' + info.model + ' · 가로 원통 · 홈 폭 ' + fmtNumShort(info.w) + ' mm · ØDs ' + fmtNumShort(info.barDia) + ' · ØDm ' + fmtNumShort(info.dm) + ' mm';
+    subMid = handTag + ' · ' + info.model + ' · ØDs ' + fmtNumShort(info.barDia) + ' · ØDm ' + fmtNumShort(info.dm) + ' · W' + fmtNumShort(info.w);
+    subMin = handTag + ' · ' + info.model + ' · ØDm ' + fmtNumShort(info.dm);
+  } else if (info.kind === 'thread') {
+    subFull = handTag + ' · ' + info.model + ' · 가로 원통 보링 바 · 16IR 60° · ØDs ' + fmtNumShort(info.barDia) + ' · ØDm ' + fmtNumShort(info.dm) + ' mm';
+    subMid = handTag + ' · ' + info.model + ' · 16IR 60° · ØDs ' + fmtNumShort(info.barDia) + ' · ØDm ' + fmtNumShort(info.dm);
+    subMin = handTag + ' · ' + info.model + ' · ØDm ' + fmtNumShort(info.dm);
+  } else {
+    subFull = handTag + ' · ' + info.model + ' · 가로 원통 보링 바 · ØDs ' + fmtNumShort(info.barDia) + ' · ØDm ' + fmtNumShort(info.dm) + ' mm · 노즈 R ' + Number(info.noseR).toFixed(1) + ' mm';
+    subMid = handTag + ' · ' + info.model + ' · ØDs ' + fmtNumShort(info.barDia) + ' · ØDm ' + fmtNumShort(info.dm) + ' mm';
+    subMin = handTag + ' · ' + info.model + ' · ØDm ' + fmtNumShort(info.dm);
+  }
+  ctx.fillStyle = '#9fb0c4'; ctx.font = '10.5px Pretendard, sans-serif';
+  var subTxt = subFull;
+  if (ctx.measureText(subTxt).width > w - 24) subTxt = subMid;
+  if (ctx.measureText(subTxt).width > w - 24) subTxt = subMin;
+  ctx.fillText(subTxt, 12, 36);
+  // 가공물 (내경 벽) 라벨 — 절삭점 선 위쪽 띠 안
+  ctx.fillStyle = '#9fb0c4'; ctx.font = '10.5px Pretendard, sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText('가공물 (내경 벽)', w - padR - 2, topBand - 6);
+  ctx.textAlign = 'left';
+
+  // 절삭점 마커(내경 날끝) + 색 띠 텍스트 도우미
+  function pillText(txt, x, y, align, fg, bg, font) {
+    ctx.font = font || 'bold 10.5px Pretendard, sans-serif';
+    var tw = ctx.measureText(txt).width;
+    var tx = (align === 'right') ? (x - tw) : (align === 'center' ? x - tw / 2 : x);
+    if (bg) { ctx.fillStyle = bg; ctx.fillRect(tx - 3, y - 10.8, tw + 6, 14.2); }
+    ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.fillText(txt, tx, y);
+    return tw;
+  }
+  function dimV(x, y0, y1, col) {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1);
+    ctx.moveTo(x - 3.2, y0 + 5); ctx.lineTo(x, y0); ctx.lineTo(x + 3.2, y0 + 5);
+    ctx.moveTo(x - 3.2, y1 - 5); ctx.lineTo(x, y1); ctx.lineTo(x + 3.2, y1 - 5);
+    ctx.stroke(); ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(255,77,99,.28)'; ctx.beginPath(); ctx.arc(ox, oy, 7.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ff4d63'; ctx.beginPath(); ctx.arc(ox, oy, 2.8, 0, Math.PI * 2); ctx.fill();
+  pillText('● 절삭점(내경 날끝)', ox + mir * 8, oy + 15, (mir < 0) ? 'right' : 'left', '#ff8c99', 'rgba(12,16,21,.80)');
+
+  // ØDs 치수선 — 바 지름 (바 위·아래 모서리 사이 수직선)
+  var dsTxt = 'ØDs ' + fmtNumShort(info.barDia);
+  ctx.font = 'bold 10.5px Pretendard, sans-serif';
+  var dsW = ctx.measureText(dsTxt).width;
+  var xDs = toSX(28);
+  dimV(xDs, yBarT + 1.6, yBarB - 1.6, '#9fd4ff');
+  pillText(dsTxt, xDs + ((mir > 0) ? 6 : -6), (yBarT + yBarB) / 2 + 4, (mir > 0) ? 'left' : 'right', '#cfe6ff', 'rgba(12,16,21,.72)');
+
+  // ØDm 치수선 — 절삭점(0) ~ ØDm 한계선(아래)
+  var dmFull = 'ØDm ' + fmtNumShort(info.dm) + ' mm · 최소 가공 내경';
+  var dmShort = 'ØDm ' + fmtNumShort(info.dm) + ' mm';
+  var dmUse = dmFull, dmW = ctx.measureText(dmFull).width;
+  var xDmMm = 40;
+  var xDm = toSX(xDmMm);
+  var dmFits = function (x, wd) { return (mir > 0) ? (x + 6 + wd <= w - padR - 2) : (x - 6 - wd >= 4); };
+  if (!dmFits(xDm, dmW)) { xDmMm = 34; xDm = toSX(xDmMm); }
+  if (!dmFits(xDm, dmW)) {
+    dmUse = dmShort; dmW = ctx.measureText(dmShort).width;
+    xDmMm = 43; xDm = toSX(xDmMm);
+    if (!dmFits(xDm, dmW)) { xDmMm = 30; xDm = toSX(xDmMm); }
+  }
+  dimV(xDm, oy, yDm, '#f6c90e');
+  pillText(dmUse, xDm + ((mir > 0) ? 6 : -6), yDm - 5, (mir > 0) ? 'left' : 'right', '#ffe27a', null);
+
+  // 캡션
+  ctx.fillStyle = '#93a1b2'; ctx.font = '10.5px Pretendard, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('내경 보링 바 · X < ØDm 이면 간섭 경고 (칩 배출 여유)', 12, h - 9);
+}
+
+// v3.8: 내경 보링 바 절삭 — 외경 프로파일(state.profile)은 그대로 두고 보어 안지름(state.boreProfile)을 키운다
+function applyBoreCut(m) {
+  try {
+    var bp = state.boreProfile;
+    if (!bp) return false;
+    var n = bp.length - 1, cut = false;
+    if (m.grooveW > 0) {
+      var zA = Math.min(m.z1, m.z2), zB = zA + m.grooveW, rG = Math.min(m.x1, m.x2) / 2;
+      var kA = Math.max(0, Math.floor(-zB / PROF_STEP)), kB = Math.min(n, Math.ceil(-zA / PROF_STEP));
+      for (var k = kA; k <= kB; k++) { if (rG > bp[k] + 0.02) { bp[k] = Math.max(0, rG); cut = true; } }
+      return cut;
+    }
+    if (!m.pts || m.pts.length < 2) return false;
+    for (var s = 0; s < m.pts.length - 1; s++) {
+      var a = m.pts[s], b = m.pts[s + 1];
+      var zMin = Math.min(a.z, b.z), zMax = Math.max(a.z, b.z);
+      var ka = Math.max(0, Math.floor(-zMax / PROF_STEP)), kb = Math.min(n, Math.ceil(-zMin / PROF_STEP));
+      var r1 = Math.max(0, a.x / 2), r2 = Math.max(0, b.x / 2);
+      for (var k2 = ka; k2 <= kb; k2++) {
+        var zVal = -k2 * PROF_STEP;
+        var rAtZ;
+        if (Math.abs(b.z - a.z) < 1e-9) rAtZ = Math.max(r1, r2);
+        else {
+          var t = Math.max(0, Math.min(1, (zVal - a.z) / (b.z - a.z)));
+          rAtZ = r1 + (r2 - r1) * t;
+        }
+        if (rAtZ > bp[k2] + 0.02) { bp[k2] = rAtZ; cut = true; }
+      }
+    }
+    return cut;
+  } catch (e) { return false; }
+}
+
 // 드릴 (초경 트위스트 드릴 SD-8/SD-12): 가로 원통 생크 — 오른쪽(+Z, 심압대 쪽)에서 왼쪽(-Z, 척 쪽)으로 들어간다
 function buildDrillGeom(geom, cfg, modelName, hand) {
   var D = Math.max(2, Math.min(24, safeNum(cfg.drillDia, 8)));
@@ -3606,7 +4050,7 @@ function paintToolGeom(ctx, geom, overrideColor, px) {
 var _toolGeomCache = {};
 function toolGeomOf(cfg) {
   var c = cfg || {};
-  var key = [c.type, c.angle, c.noseR, c.grooveW, c.drillDia, handOf(c), c.insert || '', c.model || '', c.grade || '', c.grooveDepth || '', c.threadProf || ''].join('|');
+  var key = [c.type, c.angle, c.noseR, c.grooveW, c.drillDia, handOf(c), c.insert || '', c.model || '', c.grade || '', c.grooveDepth || '', c.threadProf || '', c.dm || '', c.barDia || '', c.barOverhang || ''].join('|');
   if (!_toolGeomCache[key]) _toolGeomCache[key] = buildToolGeom(c);
   return _toolGeomCache[key];
 }
@@ -3868,10 +4312,25 @@ function drawFrameInner() {
     ctx.strokeStyle = '#4dd0e1'; ctx.lineWidth = 1;
     ctx.strokeRect(hx1, toY(hr), hx2 - hx1, hr * 2 * scaleR);
   }
+  // v3.8: 내경 보링 바가 깎은 보어(안지름) 표시 — 외경 프로파일과 별도
+  if (state.boreProfile && state.boreProfile.length === state.profile.length) {
+    var bpv = state.boreProfile, hasBore = false;
+    for (var bk0 = 0; bk0 <= n; bk0++) if (bpv[bk0] > 0.05) { hasBore = true; break; }
+    if (hasBore) {
+      ctx.beginPath();
+      ctx.moveTo(toX(0), toY(bpv[0]));
+      for (var bk1 = 1; bk1 <= n; bk1++) ctx.lineTo(toX(-bk1 * PROF_STEP), toY(bpv[bk1]));
+      for (var bk2 = n; bk2 >= 0; bk2--) ctx.lineTo(toX(-bk2 * PROF_STEP), toY(-bpv[bk2]));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(12,16,21,.92)'; ctx.fill();
+      ctx.strokeStyle = '#4dd0e1'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+  }
 
   // 나사산 줄무늬 (60° V자 톱니 — 피치 간격, 상·하단)
   for (var ti = 0; ti < state.threads.length; ti++) {
     var th = state.threads[ti];
+    if (th.bore) continue;   // v3.8: 내경 나사는 외경 V줄무늬로 그리지 않는다
     var zHi = Math.min(0, Math.max(th.zStart, th.zEnd));
     var zLo = Math.max(-state.stockLen, Math.min(th.zStart, th.zEnd));
     if (zHi - zLo < 0.5) continue;
@@ -3964,7 +4423,7 @@ function drawFrameInner() {
     ctx.restore();
   }
 
-  // 공구 (T01~T04 — 홀더 생크·헤드·클램프·볼트·인서트 전체 형상, 장착 방향 RH/LH/N 반영)
+  // 공구 (T01~T12 — 홀더 생크·헤드·클램프·볼트·인서트 전체 형상, 내경 보링 바, 장착 방향 RH/LH/N 반영)
   var cur = upto > 0 ? state.moves[upto - 1] : { x2: stockDia + 10, z2: 20, tool: 'T0101', phase: '황삭', warn: '', comp: 'G40' };
   var curCfg = toolCfgOf(cur.tool);
   var tipX = toX(cur.z2), tipY = toY((cur.x2 || 0) / 2);
@@ -3975,6 +4434,7 @@ function drawFrameInner() {
   drawToolShape(ctx, tipX, tipY, curCfg, pxPerMm, cur.warn ? '#ff4d63' : null);
   var specTxt = curCfg.type === 'groove' ? ('W' + safeNum(curCfg.grooveW, 4)) :
     (curCfg.type === 'drill' ? ('Ø' + safeNum(curCfg.drillDia, 8)) : ('R' + safeNum(curCfg.noseR, 0.4)));
+  if (isBoreCfg(curCfg)) specTxt = 'Dm' + fmtNumShort(dmOf(curCfg)) + (curCfg.type === 'groove' ? ' W' + fmtNumShort(safeNum(curCfg.grooveW, 2)) : '');
   var hndTxt = handOf(curCfg) === 'RH' ? '' : (' ' + handOf(curCfg));
   var toolLbl = cur.tool.slice(0, 3) + ' ' + specTxt + hndTxt;
   // v3.5 공구 라벨 — 알약 배경 + 상단 배지·척 죠 끝선 라벨과 겹치지 않는 후보 자리 자동 선택
