@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>턴뷰 (TurnView) v4.0 — 화낙 CNC 선반 시뮬레이터 (무료 공개 · VIEWMAKE)</title>
+<title>턴뷰 (TurnView) v4.1 — 화낙 CNC 선반 시뮬레이터 (무료 공개 · VIEWMAKE)</title>
 <style>
   :root {
     --bg: #111418;
@@ -409,16 +409,71 @@
     #bpPrintArea { display: block !important; width: 100%; text-align: center; }
     #bpPrintImg { display: block; width: auto; height: auto; max-width: 287mm; max-height: 200mm; margin: 0 auto; }
   }
+
+  /* ===== v4.1: 📖 G코드 설명 도감 모달 + 코드별 미니 동작 애니메이션 ===== */
+  .hdr-btn.guide { border-color: rgba(180,140,255,.55); background: #1c1830; color: #d9c5ff; }
+  .modal-card.guide { max-width: 880px; }
+  .gg-ver { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #273244; border: 1px solid #3d4c63; color: #9fd4ff; font-size: 11px; font-weight: 800; vertical-align: middle; }
+  .gg-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  @media (max-width: 620px) { .gg-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 350px) { .gg-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .gg-tab { min-height: 46px; padding: 4px 3px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
+  .gg-tab b { font-size: 13px; font-weight: 900; font-family: "JetBrains Mono", ui-monospace, monospace; letter-spacing: -.02em; white-space: nowrap; }
+  .gg-tab small { font-size: 10px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .gg-tab.active { border-color: #b48cff; background: #241c3a; color: #e7d8ff; }
+  .gg-tab.active small { color: #cdb4ff; }
+  .gg-tab:active { transform: scale(.97); }
+  .gg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 7px; }
+  .gg-code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 22px; font-weight: 900; color: #ffe27a; letter-spacing: -.02em; }
+  .gg-name { font-size: 15px; font-weight: 800; color: var(--text); }
+  .gg-badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(180,140,255,.16); border: 1px solid rgba(180,140,255,.5); color: #d9c5ff; }
+  .gg-sec-title { font-size: 11.5px; font-weight: 800; color: var(--muted); margin: 0 0 5px; letter-spacing: .01em; }
+  .gg-example { background: #0a0e14; border: 1px solid #2b3544; border-radius: 10px; padding: 9px 12px; margin-bottom: 9px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .gg-ex-line { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: clamp(15px, 1.9vw, 20px); font-weight: 700; line-height: 1.55; white-space: pre; color: #eef2f6; }
+  .gg-tok { font-weight: 800; }
+  .gg-tok.tok-g { color: #ffe27a; }
+  .gg-tok.tok-m, .gg-tok.tok-t, .gg-tok.tok-n { color: #c8d3e0; }
+  .gg-tok.tok-s { color: #9fd4ff; }
+  .gg-tok.tok-x, .gg-tok.tok-z, .gg-tok.tok-u, .gg-tok.tok-w { color: #7fd7ff; }
+  .gg-tok.tok-r, .gg-tok.tok-i, .gg-tok.tok-k { color: #cdb4ff; }
+  .gg-tok.tok-p, .gg-tok.tok-q { color: #ffb86b; }
+  .gg-tok.tok-f { color: #7ff0c6; }
+  .gg-tok.tok-cm { color: #7b8aa0; font-weight: 600; font-size: .82em; }
+  .gg-tok.key { padding: 0 2px; border-radius: 5px; background: rgba(255,255,255,.08); box-shadow: inset 0 -2px 0 currentColor; }
+  @media (max-width: 640px) {
+    .gg-ex-line { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+    .gg-example { padding: 8px 10px; }
+  }
+  .gg-video { border: 1px solid #2b3544; border-radius: 10px; overflow: hidden; background: #0b1016; margin-bottom: 10px; }
+  canvas#ggCanvas { display: block; width: 100%; height: 236px; background: #0b1016; }
+  @media (max-width: 560px) { canvas#ggCanvas { height: 210px; } }
+  .gg-video-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 8px; background: #111822; border-top: 1px solid #222d3c; }
+  .gg-ctl { min-height: 40px; padding: 0 12px; border-radius: 9px; border: 1px solid #3d4c63; background: #1c2532; color: var(--text); font-size: 12.5px; font-weight: 800; font-family: inherit; cursor: pointer; }
+  .gg-ctl:active { transform: scale(.97); }
+  .gg-ctl.on { border-color: rgba(56,211,153,.6); background: #14281f; color: #7ff0c6; }
+  .gg-cap { font-size: 11px; color: var(--muted); font-weight: 700; flex: 1 1 160px; min-width: 0; }
+  .gg-when { font-size: 13.5px; line-height: 1.55; color: var(--text); margin-bottom: 9px; }
+  .gg-when b { color: #ffe27a; }
+  .gg-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px; margin-bottom: 9px; }
+  .gg-chip { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--border); min-width: 0; }
+  .gg-chip b { flex: 0 0 auto; min-width: 42px; text-align: center; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 14px; font-weight: 900; padding: 3px 6px; border-radius: 6px; background: #0b1016; border: 1px solid #2b3544; white-space: nowrap; }
+  .gg-chip span { font-size: 12px; line-height: 1.45; color: #c9d4e2; min-width: 0; }
+  .gg-caution { font-size: 12.5px; line-height: 1.5; font-weight: 700; color: #ffe27a; background: rgba(246,201,14,.10); border: 1px solid rgba(246,201,14,.45); border-radius: 9px; padding: 8px 10px; margin-bottom: 10px; }
+  .gg-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .gg-sim-note { font-size: 11.5px; color: var(--muted); flex: 1 1 200px; min-width: 0; }
+  .gg-sim-note b { color: #c8d3e0; }
+  .gg-sim-btn { min-height: 44px; }
 </style>
 </head>
 <body>
 
 <header>
   <div>
-    <h1>턴뷰 (TurnView) <span class="ver-badge">v4.0</span> <span class="free-badge">무료 공개 · VIEWMAKE</span></h1>
-    <p>화낙 CNC 선반 시뮬레이터 — G71·G72·G70 · G75 홈 · G76/G92 나사 · G74 드릴 · G02/G03 원호 · U/W 증분 · G96/G97 · 공구 29종+커스텀 · 도면/보고서 인쇄·PDF·PNG</p>
+    <h1>턴뷰 (TurnView) <span class="ver-badge">v4.1</span> <span class="free-badge">무료 공개 · VIEWMAKE</span></h1>
+    <p>화낙 CNC 선반 시뮬레이터 — G71·G72·G70 · G75 홈 · G76/G92 나사 · G74 드릴 · G02/G03 원호 · U/W 증분 · G96/G97 · 공구 29종+커스텀 · 도면/보고서 인쇄·PDF·PNG · G코드 설명 도감</p>
   </div>
   <div class="hdr-actions">
+    <button class="hdr-btn guide" id="gcodeGuideBtn" type="button">📖 G코드 설명</button>
     <button class="hdr-btn" id="toolModalBtn" type="button">🛠 공구 설정</button>
     <button class="hdr-btn blue" id="blueprintBtn" type="button">📐 완성 도면 보기</button>
     <div class="pill">
@@ -616,7 +671,7 @@
 </section>
 
 <div class="note">
-  ※ <b>턴뷰 (TurnView)</b> — 화낙(FANUC) CNC 선반 간이 시뮬레이터 · G71/G72/G70 · G74/G75 · G76/G92 · G02/G03(R·I/K) · U/W 증분 · G96/G97 · G41/G42 감지 · 공구 12포지션 터렛 설정(외경 홀더 PCLNR·MWLNR·PRGCR·PDJNR·DVJNR·MTJNR·SDJCR·SVJBR / MGIVR 홈 · KTGFR 스냅링 정밀 홈(최대 깊이 4.5 mm) / SER 나사(5° 릴리프) · TER 2525M-22 대형 피치 탑클램프 나사 / SD 드릴 / 내경 보링 바 4종 세트 S25R·S20Q·S16Q·SNR·SIR·TTIR — 최소 가공 내경 ØDm 간섭 경고 · 팁 재종 P/M/N/K/C(서멧) · 홈 최대 절입 깊이 경고 · 나사 풀/부분 프로파일) · 소재 10종 · 샘플6 긴 환봉 · 완성 도면까지 · 도면/작업 보고서 표제란(인쇄·PDF·PNG) · 소수점 누락 경고와 원클릭 보정 · 커스텀 공구 자유 조합 마법사까지 한 화면에서. <b>무료 공개 · VIEWMAKE</b> — 모든 기능을 처음부터 끝까지 무료로 공개합니다. 실제 기계 투입 전에는 원점·공구 보정·최대 회전수(G50)를 꼭 확인하고 드라이런으로 검증하세요.
+  ※ <b>턴뷰 (TurnView)</b> — 화낙(FANUC) CNC 선반 간이 시뮬레이터 · G71/G72/G70 · G74/G75 · G76/G92 · G02/G03(R·I/K) · U/W 증분 · G96/G97 · G41/G42 감지 · 공구 12포지션 터렛 설정(외경 홀더 PCLNR·MWLNR·PRGCR·PDJNR·DVJNR·MTJNR·SDJCR·SVJBR / MGIVR 홈 · KTGFR 스냅링 정밀 홈(최대 깊이 4.5 mm) / SER 나사(5° 릴리프) · TER 2525M-22 대형 피치 탑클램프 나사 / SD 드릴 / 내경 보링 바 4종 세트 S25R·S20Q·S16Q·SNR·SIR·TTIR — 최소 가공 내경 ØDm 간섭 경고 · 팁 재종 P/M/N/K/C(서멧) · 홈 최대 절입 깊이 경고 · 나사 풀/부분 프로파일) · 소재 10종 · 샘플6 긴 환봉 · 완성 도면까지 · 도면/작업 보고서 표제란(인쇄·PDF·PNG) · 소수점 누락 경고와 원클릭 보정 · 커스텀 공구 자유 조합 마법사 · G코드 설명 도감(10종 미니 동작 애니메이션)까지 한 화면에서. <b>무료 공개 · VIEWMAKE</b> — 모든 기능을 처음부터 끝까지 무료로 공개합니다. 실제 기계 투입 전에는 원점·공구 보정·최대 회전수(G50)를 꼭 확인하고 드라이런으로 검증하세요.
 </div>
 
 <div class="note sources" id="sourcesNote">
@@ -636,6 +691,7 @@
     <li><b>회전 방향(M03/M04/M05) · 절삭유·에어(M07/M08/M09)</b>: 프로그램의 M03(정회전)·M04(역회전)·M05(정지), M08(절삭유 ON)·M07(에어/미스트 ON)·M09(OFF)를 추적해 배지로 표시합니다. M07 에어·미스트와 M08 절삭유 표기는 기계 제조사·파라미터에 따라 다를 수 있으니 실제 기계의 M코드 표를 확인하세요.</li>
     <li><b>화낙 소수점 누락 경고(v4.0)</b>: FANUC 0i 계열 매뉴얼의 소수점 입력 규칙(주소 X·Z·U·W·R·I·K·Q 등에 소수점을 생략하면 최소 입력 단위로 해석될 수 있음 — 예: X50 → 0.050 mm)을 참고한 <b>간이 경고</b>입니다. 파라미터(계산기 방식 소수점 입력·최소 입력 단위)에 따라 해석이 달라질 수 있으니, 프로그램을 적용하기 전에 반드시 기계에서 드라이런으로 확인하세요. G·M·T·S·N·O·P·L·H·D, G04 X/P(드웰), G71~G89 사이클의 Q(마이크론 정수), G98(mm/min)의 F 는 정수 지령이 정상이므로 경고하지 않습니다.</li>
     <li><b>커스텀 공구 자유 조합(v4.0)</b>: 카탈로그 29종 밖의 유형·홀더 베이스·팁 모양·장착 위치·주절삭각·노즈 R·돌출량 조합을 간이 형상으로 그립니다. 실제 홀더 치수(ISO 13399)·인서트 등급·최대 절입 깊이는 메이커 카탈로그를 확인하세요.</li>
+    <li><b>G코드 설명 도감(v4.1)</b>: G00·G01·G02/G03·G71·G70·G72·G74·G75·G76·G96/G97 10종의 예시 코드·미니 동작 애니메이션·어드레스 뜻·주의 1줄을 담은 <b>학습용 참고 자료</b>입니다. 애니메이션은 위 문법 규격을 눈으로 이해하기 쉽게 단순화한 <b>간이 그림</b>이며 실제 기계의 이동 순서·퇴피 거리와 다를 수 있으니, 실제 가공 전에는 반드시 기계에서 드라이런으로 확인하세요.</li>
   </ul>
 </div>
 
@@ -942,6 +998,52 @@
 
 <!-- v4.0: 인쇄 전용 — window.print() 시 이 이미지 하나만 A4 가로 1장으로 출력 -->
 <div id="bpPrintArea" aria-hidden="true"><img id="bpPrintImg" alt="턴뷰 작업 도면 보고서"></div>
+
+<!-- ===== v4.1: 📖 G코드 설명 도감 모달 (예시 코드 · 미니 동작 애니메이션 · 어드레스 뜻) ===== -->
+<div class="modal-overlay" id="gcodeGuideModal" aria-hidden="true">
+  <div class="modal-card guide" role="dialog" aria-label="G코드 설명 도감">
+    <div class="modal-head">
+      <h2>📖 G코드 설명 도감 <span class="gg-ver">v4.1</span></h2>
+      <button class="modal-close" id="gcodeGuideClose" type="button">✕ 닫기</button>
+    </div>
+    <div class="gg-tabs" id="ggTabs" role="tablist" aria-label="G코드 선택">
+      <button class="gg-tab" data-gg="G00" type="button" role="tab"><b>G00</b><small>급속 이동</small></button>
+      <button class="gg-tab" data-gg="G01" type="button" role="tab"><b>G01</b><small>직선 절삭</small></button>
+      <button class="gg-tab" data-gg="G02/G03" type="button" role="tab"><b>G02/G03</b><small>원호 절삭</small></button>
+      <button class="gg-tab" data-gg="G71" type="button" role="tab"><b>G71</b><small>외경 황삭</small></button>
+      <button class="gg-tab" data-gg="G70" type="button" role="tab"><b>G70</b><small>정삭 마무리</small></button>
+      <button class="gg-tab" data-gg="G72" type="button" role="tab"><b>G72</b><small>단면 황삭</small></button>
+      <button class="gg-tab" data-gg="G74" type="button" role="tab"><b>G74</b><small>펙 드릴</small></button>
+      <button class="gg-tab" data-gg="G75" type="button" role="tab"><b>G75</b><small>홈 가공</small></button>
+      <button class="gg-tab" data-gg="G76" type="button" role="tab"><b>G76</b><small>나사 절삭</small></button>
+      <button class="gg-tab" data-gg="G96/G97" type="button" role="tab"><b>G96/G97</b><small>주속·회전수</small></button>
+    </div>
+    <div class="gg-head">
+      <span class="gg-code" id="ggCode">G00</span>
+      <span class="gg-name" id="ggName">급속 위치결정</span>
+      <span class="gg-badge" id="ggBadge">비절삭 이동</span>
+    </div>
+    <div class="gg-sec-title">예시 G코드 — 색으로 강조한 글자가 핵심 파라미터</div>
+    <div class="gg-example" id="ggExample" aria-label="예시 G코드"></div>
+    <div class="gg-video">
+      <canvas id="ggCanvas" aria-label="G코드 미니 동작 애니메이션"></canvas>
+      <div class="gg-video-bar">
+        <button class="gg-ctl on" id="ggPlayBtn" type="button">⏸ 일시정지</button>
+        <button class="gg-ctl" id="ggReplayBtn" type="button">↺ 다시 보기</button>
+        <span class="gg-cap" id="ggCap">미니 동작 애니메이션</span>
+      </div>
+    </div>
+    <div class="gg-sec-title">언제 쓰나요?</div>
+    <div class="gg-when" id="ggWhen"></div>
+    <div class="gg-sec-title">숫자(어드레스) 뜻 — 예시 코드와 같은 색 글자</div>
+    <div class="gg-params" id="ggParams"></div>
+    <div class="gg-caution" id="ggCaution"></div>
+    <div class="gg-foot">
+      <span class="gg-sim-note" id="ggSimNote"></span>
+      <button class="btn primary gg-sim-btn" id="ggSimBtn" type="button">▶ 시뮬레이터에 넣어 보기</button>
+    </div>
+  </div>
+</div>
 
 <script>
 // =====================================================================
@@ -1533,6 +1635,24 @@ var els = {
   bpModal: document.getElementById('bpModal'),
   bpCanvas: document.getElementById('bpCanvas'),
   bpClose: document.getElementById('bpClose'),
+  // v4.1: 📖 G코드 설명 도감 모달
+  gcodeGuideBtn: document.getElementById('gcodeGuideBtn'),
+  gcodeGuideModal: document.getElementById('gcodeGuideModal'),
+  gcodeGuideClose: document.getElementById('gcodeGuideClose'),
+  ggTabs: document.getElementById('ggTabs'),
+  ggCode: document.getElementById('ggCode'),
+  ggName: document.getElementById('ggName'),
+  ggBadge: document.getElementById('ggBadge'),
+  ggWhen: document.getElementById('ggWhen'),
+  ggExample: document.getElementById('ggExample'),
+  ggCanvas: document.getElementById('ggCanvas'),
+  ggPlayBtn: document.getElementById('ggPlayBtn'),
+  ggReplayBtn: document.getElementById('ggReplayBtn'),
+  ggCap: document.getElementById('ggCap'),
+  ggParams: document.getElementById('ggParams'),
+  ggCaution: document.getElementById('ggCaution'),
+  ggSimNote: document.getElementById('ggSimNote'),
+  ggSimBtn: document.getElementById('ggSimBtn'),
   // v4.0: 도면 보고서 표제란 · 인쇄/PNG
   bpPrintBtn: document.getElementById('bpPrintBtn'),
   bpPngBtn: document.getElementById('bpPngBtn'),
@@ -7041,16 +7161,1141 @@ els.bpPrintBtn.onclick = function () { printBlueprintReport(); };
 els.bpPngBtn.onclick = function () { exportReportPNG(); };
 els.bpModal.onclick = function (ev) { if (ev && ev.target === els.bpModal) closeBlueprint(); };
 
+// ---------------------------------------------------------------------
+// v4.1: 📖 G코드 설명 도감 (10종) + 코드별 미니 동작 애니메이션
+//   - 상단 [📖 G코드 설명] 버튼 → #gcodeGuideModal
+//   - 위: 예시 G코드(핵심 파라미터 색 강조) · 가운데: canvas 반복 애니메이션(재생/일시정지/다시 보기)
+//   - 아래: 언제 쓰나요 · 숫자(어드레스) 뜻 · 현장 실수 주의 1줄 · [시뮬레이터에 넣어 보기]
+//   - 외부 영상·파일 0: canvas 루프라 용량 부담 0 · 오프라인 100% 작동
+// ---------------------------------------------------------------------
+var GG_IDS = ['G00', 'G01', 'G02/G03', 'G71', 'G70', 'G72', 'G74', 'G75', 'G76', 'G96/G97'];
+var G74_DEMO_PROG = [
+  'O4100 (G74 펙 드릴 미니 예시 — Ø8 드릴 · T1111)',
+  'G50 S1500',
+  'G97 S900 M03',
+  'T1111 (드릴 Ø8 · SD-8)',
+  'G00 X0. Z3.',
+  'G74 R1.0 (펙 후 1mm 후퇴)',
+  'G74 Z-24. Q5000 F0.12 (5mm 펙 · 끝 깊이 Z-24)',
+  'G00 Z5.',
+  'M05',
+  'M30'
+].join('\n');
+
+var GCODE_GUIDE = {
+  'G00': {
+    id: 'G00', name: '급속 위치결정', badge: '비절삭 이동 · 빠르게 이동만',
+    lines: [
+      'G00 X64. Z2.      (소재 앞으로 빠르게 접근)',
+      'G00 X100. Z80.    (가공 끝 · 빠르게 후퇴)'
+    ],
+    keys: ['X', 'Z'],
+    when: '공구를 소재 가까이 <b>빠르게 옮길 때</b>만 쓰는 이동 전용 코드예요. 절삭하지 않아서 <b>F 이송속도는 무시</b>되고, 기계가 정해 둔 급속 속도로 움직입니다.',
+    params: [
+      { k: 'X', c: 'x', d: '목표 지름 (지름 지령 · 반지름 아님)' },
+      { k: 'Z', c: 'z', d: '목표 길이 방향 위치 (소재 앞면이 Z0)' },
+      { k: 'U·W', c: 'u', d: '현재 위치에서 더 가는 증분 지령 (U = 반지름 · W = 길이)' },
+      { k: 'F', c: 'f', d: 'G00 에서는 무시 — 급속 속도는 기계 파라미터' }
+    ],
+    caution: '⚠ X·Z를 한 줄에 같이 쓰면 45° 대각선으로 빠르게 가요 — 소재·척에 그대로 박히지 않게 먼저 X 안전 위치로 나눠 지령!',
+    sample: 'crash', sampleLabel: '샘플4: 충돌 테스트 (G00 대각선 급속 진입)',
+    anim: 'G00', dur: 3400, cap: 'G00 — 빠른 이동(절삭 아님) · X·Z 동시 지령 = 대각선'
+  },
+  'G01': {
+    id: 'G01', name: '직선 절삭 이송', badge: '이송속도 F로 곧게 깎기',
+    lines: [
+      'G01 X38. Z-3. F0.15    (45° 모따기 C3)',
+      'G01 Z-22. F0.15        (외경 직선 절삭)',
+      'G01 X46. Z-26. F0.12   (테이퍼 — X·Z 동시 = 경사)'
+    ],
+    keys: ['X', 'Z', 'F'],
+    when: '정해 둔 이송속도 <b>F</b>로 곧게 깎을 때 써요. 외경·단면·모따기·테이퍼가 모두 G01 하나로 됩니다 — <b>X만 움직이면 단면, Z만 움직이면 외경, X·Z 같이 움직이면 경사</b>예요.',
+    params: [
+      { k: 'X', c: 'x', d: '목표 지름 (지름 지령)' },
+      { k: 'Z', c: 'z', d: '목표 길이 방향 위치' },
+      { k: 'F', c: 'f', d: '이송속도 — G99면 mm/rev(회전당) · G98이면 mm/min(분당)' },
+      { k: 'C', c: 'u', d: '모따기 크기 (예: C3 → 한 변 3 mm · 45° 모따기)' }
+    ],
+    caution: '⚠ F 소수점 누락(F0.15 → F15)은 이송이 100배로 폭주하는 대표 실수 — G99(회전당 mm)인지 G98(분당 mm)인지도 꼭 확인.',
+    sample: 'cycle', sampleLabel: '샘플1: G71 황삭→G70 정삭 (N100~N200 형상이 G01)',
+    anim: 'G01', dur: 4800, cap: 'G01 — F 이송속도로 곧게 절삭 · X·Z 동시 = 모따기/테이퍼'
+  },
+  'G02/G03': {
+    id: 'G02/G03', name: '원호 절삭 (시계 / 반시계)', badge: '둥근 모서리 · 곡면',
+    lines: [
+      'G02 X48. Z-28. R4.      (시계 ↻ 오목 원호 — R 직접 지정)',
+      'G03 X48. Z-28. I4. K0.  (반시계 ↺ 원호 — I·K 로 중심 지정)'
+    ],
+    keys: ['X', 'Z', 'R', 'I', 'K'],
+    when: '둥근 모서리(R)·곡면을 <b>원호</b>로 깎을 때 써요. X·Z는 원호의 <b>끝점</b>, R은 원호 반지름, I·K는 시작점에서 원호 중심까지의 거리예요. <b>G02 = 시계 방향 ↻, G03 = 반시계 방향 ↺</b>.',
+    params: [
+      { k: 'X·Z', c: 'x', d: '원호가 끝나는 점 (지름 X · 길이 Z)' },
+      { k: 'R', c: 'r', d: '원호 반지름 (180° 이하 원호에 사용)' },
+      { k: 'I·K', c: 'i', d: '시작점→중심 거리 — I = X(반지름) 방향, K = Z 방향' },
+      { k: 'F', c: 'f', d: '원호를 따라가는 이송속도 (mm/rev)' }
+    ],
+    caution: '⚠ R은 180° 이하 원호에만 — 반원을 넘으면 “원호 오류” 알람! G02↔G03을 바꾸면 볼록/오목이 반대로 깎여요.',
+    sample: 'full', sampleLabel: '샘플2: 나사+홈+원호 풀코스 (N140 G02 R4 원호)',
+    anim: 'G02', dur: 5200, cap: 'G02 ↻ 시계 방향 / G03 ↺ 반시계 방향 — 같은 원호도 방향이 반대'
+  },
+  'G71': {
+    id: 'G71', name: '외경·내경 길이 방향 황삭 사이클', badge: '2줄 지령 · 황삭',
+    lines: [
+      'G71 U2.5 R1.0                    (1회 절입 반경 2.5 · 퇴피 1.0)',
+      'G71 P100 Q200 U0.6 W0.1 F0.25    (N100~N200 형상 · 정삭 여유)'
+    ],
+    keys: ['U', 'R', 'P', 'Q', 'W', 'F'],
+    when: '환봉 소재에서 <b>N100~N200 형상</b>을 여러 패스로 깎아내며 <b>황삭</b>할 때 써요. 첫 줄은 한 번에 얼마나 파고(R 퇴피) 들어갈지, 둘째 줄은 형상 범위(P~Q)와 정삭 여유(U·W)를 정합니다.',
+    params: [
+      { k: 'U', c: 'u', d: '첫 줄: 1회 절입 깊이 (반지름 mm) · 둘째 줄: X 방향 정삭 여유 (지름)' },
+      { k: 'R', c: 'r', d: '한 패스 끝에서 45°로 퇴피하는 거리 (반지름 mm)' },
+      { k: 'P·Q', c: 'q', d: '형상이 적힌 블록 번호 — 시작 N100 · 끝 N200' },
+      { k: 'W', c: 'w', d: 'Z 방향 정삭 여유 (길이 mm)' },
+      { k: 'F', c: 'f', d: '황삭 이송속도 (mm/rev)' }
+    ],
+    caution: '⚠ P·Q 사이의 첫 블록(N100)은 G00/G01 X만 — 그 사이에 Z를 줄이거나 N번호가 거꾸로면 “형상 오류” 알람.',
+    sample: 'cycle', sampleLabel: '샘플1: G71 황삭→G70 정삭',
+    anim: 'G71', dur: 6400, cap: 'G71 — U 절입 깊이로 패스를 나눠 황삭 · R 45° 퇴피'
+  },
+  'G70': {
+    id: 'G70', name: '정삭 마무리 사이클', badge: '황삭 뒤 한 번에 마무리',
+    lines: [
+      'T0505                    (정삭 바이트로 교체)',
+      'G70 P100 Q200 F0.12      (N100~N200 형상을 정삭 이송으로)'
+    ],
+    keys: ['P', 'Q', 'F'],
+    when: 'G71·G72 황삭이 남긴 <b>정삭 여유(U·W)를 따라가며</b> 한 번에 <b>정삭 마무리</b>할 때 써요. P·Q는 황삭과 똑같은 N번호를 씁니다.',
+    params: [
+      { k: 'P·Q', c: 'q', d: '황삭 때와 같은 형상 시작 N100 · 끝 N200' },
+      { k: 'F', c: 'f', d: '정삭 이송속도 — 보통 황삭보다 곱게 (예: 0.12 mm/rev)' },
+      { k: 'T', c: 't', d: '정삭용 날카로운 팁(노즈 R 작은 인서트)으로 미리 교체' }
+    ],
+    caution: '⚠ G70은 황삭이 남긴 여유만 깎아요 — P·Q를 황삭과 똑같이 쓰고 정삭 공구(T0505)로 바꾼 뒤 호출하세요.',
+    sample: 'cycle', sampleLabel: '샘플1: G71 황삭→G70 정삭',
+    anim: 'G70', dur: 3800, cap: 'G70 — P100~Q200 형상을 한 번에 따라가며 정삭'
+  },
+  'G72': {
+    id: 'G72', name: '단면 황삭 사이클', badge: '2줄 지령 · 얼굴 쪽 황삭',
+    lines: [
+      'G72 W2.0 R0.5                    (Z 방향 절입 2.0 · 퇴피 0.5)',
+      'G72 P100 Q200 U0.4 W0.15 F0.22   (N100~N200 형상 · 정삭 여유)'
+    ],
+    keys: ['W', 'R', 'P', 'Q', 'U', 'F'],
+    when: '단면(앞면)을 여러 번 베어 내려 <b>얼굴 쪽 황삭</b>을 할 때 써요. G71과 반대로 <b>절입이 W(Z 방향)</b>이고, 한 패스마다 X 방향으로 형상까지 깎아 내려갑니다.',
+    params: [
+      { k: 'W', c: 'w', d: '첫 줄: Z 방향 절입 깊이(mm) · 둘째 줄: Z 방향 정삭 여유' },
+      { k: 'R', c: 'r', d: '한 패스 끝에서 퇴피하는 거리 (mm)' },
+      { k: 'P·Q', c: 'q', d: '형상 시작·끝 블록 번호 (N100~N200)' },
+      { k: 'U', c: 'u', d: 'X 방향 정삭 여유 (지름 mm)' },
+      { k: 'F', c: 'f', d: '황삭 이송속도 (mm/rev)' }
+    ],
+    caution: '⚠ G72는 Z절입(W) 사이클 — G71과 U·W를 바꿔 쓰면 단면이 안 깎이고 소재를 그대로 지나가요.',
+    sample: 'face', sampleLabel: '샘플3: G72 단면 황삭',
+    anim: 'G72', dur: 6200, cap: 'G72 — W(Z)씩 절입해 X 방향으로 단면을 깎아 냄'
+  },
+  'G74': {
+    id: 'G74', name: '드릴 · 펙 드릴링 사이클', badge: '중심 구멍 뚫기',
+    lines: [
+      'G74 R1.0                 (펙 후 1 mm 후퇴 — 칩 배출)',
+      'G74 Z-24. Q5000 F0.12    (5 mm씩 펙 · 끝 깊이 Z-24 · 드릴 T1111)'
+    ],
+    keys: ['R', 'Z', 'Q', 'F'],
+    when: '드릴로 <b>중심(X0)에서 Z 방향으로 구멍</b>을 뚫을 때 써요. Q만큼 파고 들어가 후퇴(R)하며 칩을 끊어 내기 때문에 깊은 구멍도 안전하게 뚫습니다.',
+    params: [
+      { k: 'R', c: 'r', d: '한 번 파고 들어간 뒤 빼는 거리 (mm) — 칩 끊기' },
+      { k: 'Z', c: 'z', d: '구멍의 최종 깊이 (소재 앞면 Z0 기준)' },
+      { k: 'Q', c: 'q', d: '1회 펙 깊이 — 0.001 mm 단위 정수 (Q5000 = 5 mm)' },
+      { k: 'F', c: 'f', d: '드릴 이송속도 (mm/rev)' },
+      { k: 'X', c: 'x', d: '구멍 위치 — 보통 X0. (중심)' }
+    ],
+    caution: '⚠ Q는 0.001mm 단위 정수(Q5000 = 5mm, 소수점 쓰지 않음) — 드릴은 X0. 중심, 드릴 공구(T1111)로 미리 교체.',
+    sample: null, program: 'G74_DEMO', sampleLabel: 'G74 펙 드릴 미니 예시 (Ø8 드릴 · T1111 · Z-24)',
+    anim: 'G74', dur: 6000, cap: 'G74 — Q씩 파고 R 후퇴하며 깊게 뚫는 펙 드릴'
+  },
+  'G75': {
+    id: 'G75', name: '외경·내경 홈 가공 사이클', badge: '홈 · 절단',
+    lines: [
+      'G75 R0.5                          (펙 후 0.5 mm 퇴피)',
+      'G75 X38. Z-40. P1500 Q2000 F0.06  (Ø38 홈 · Z-40 끝 · 이동 1.5 · 절입 2)'
+    ],
+    keys: ['R', 'X', 'Z', 'P', 'Q', 'F'],
+    when: '외경·내경에 <b>홈을 파거나 절단</b>할 때 써요. Q만큼 파고 조금씩 퇴피(R)하고, 한 자리를 다 파면 <b>P만큼 옆으로 이동</b>해 홈 폭을 넓혀 갑니다.',
+    params: [
+      { k: 'R', c: 'r', d: '펙 후 퇴피량 (반지름 mm)' },
+      { k: 'X', c: 'x', d: '홈 바닥 지름 (예: Ø38)' },
+      { k: 'Z', c: 'z', d: '홈의 끝 위치 — 홈 날 폭을 빼고 지령' },
+      { k: 'P', c: 'p', d: '홈 폭을 넓히려 옆으로 이동하는 양 — 0.001mm 정수 (P1500 = 1.5mm)' },
+      { k: 'Q', c: 'q', d: '1회 절입 깊이 — 0.001mm 정수 (Q2000 = 2mm)' },
+      { k: 'F', c: 'f', d: '이송속도 (mm/rev) — 홈·절단은 천천히' }
+    ],
+    caution: '⚠ P·Q는 모두 0.001mm 정수(P1500 = 1.5mm · Q2000 = 2mm) — Z는 홈의 “끝” 위치, 홈 날 폭을 빼먹으면 폭이 반대로 틀어져요.',
+    sample: 'full', sampleLabel: '샘플2: 나사+홈+원호 풀코스 (T0303 G75 홈)',
+    anim: 'G75', dur: 6400, cap: 'G75 — Q 펙 절입 + R 퇴피 · P 이동으로 홈 폭 넓히기'
+  },
+  'G76': {
+    id: 'G76', name: '나사 절삭 사이클 (2줄 형식)', badge: '60° 나사 · G97 필수',
+    lines: [
+      'G76 P020060 Q100 R0.05           (정삭 2회 · 60° · 최소절입 0.1 · 여유 0.05)',
+      'G76 X37.55 Z-21. P1227 Q400 F2.0 (M40×2.0 · 산높이 1.227 · 첫절입 0.4)'
+    ],
+    keys: ['P', 'Q', 'R', 'X', 'Z', 'F'],
+    when: '60° <b>나사(볼트·너트)</b>를 2줄 형식으로 깎을 때 써요. 첫 줄은 정삭 횟수·모따기·각도, 둘째 줄은 골지름·끝 위치·산높이·피치를 정하고, 패스마다 절입량을 줄여 가며 완성합니다.',
+    params: [
+      { k: 'P(1줄)', c: 'q', d: '정삭 횟수(02) · 모따기(00) · 나사각(60°) — “020060”' },
+      { k: 'Q(1줄)', c: 'q', d: '최소 절입량 — 0.001mm 정수 (Q100 = 0.1 mm)' },
+      { k: 'R(1줄)', c: 'r', d: '정삭 여유 (mm)' },
+      { k: 'X', c: 'x', d: '나사 골지름 (예: M40×2.0 → Ø37.55)' },
+      { k: 'Z', c: 'z', d: '나사 끝 위치' },
+      { k: 'P(2줄)', c: 'q', d: '나사 산높이 — 0.001mm 정수 (P1227 = 1.227 mm)' },
+      { k: 'Q(2줄)', c: 'q', d: '첫 절입 깊이 — 0.001mm 정수 (Q400 = 0.4 mm)' },
+      { k: 'F', c: 'f', d: '나사 피치 (mm/rev) — F2.0 = 피치 2.0 mm' }
+    ],
+    caution: '⚠ 나사는 반드시 G97 고정 회전수! G96으로 돌리면 이송과 주축이 어긋나 나사가 틀어져요. P·Q는 0.001mm 정수, 시작 전 G00 X43. Z3.까지 접근.',
+    sample: 'full', sampleLabel: '샘플2: 나사+홈+원호 풀코스 (T0707 G76 M40×2.0)',
+    anim: 'G76', dur: 6800, cap: 'G76 — 패스마다 절입량을 줄여 60° 나사를 완성 (G97 고정 회전수)'
+  },
+  'G96/G97': {
+    id: 'G96/G97', name: '주속 일정 제어 / 회전수 고정 제어', badge: 'G50 최고 회전수 제한 필수',
+    lines: [
+      'G50 S2200        (최고 회전수 2200 — G96 쓸 땐 필수!)',
+      'G96 S160 M03     (절삭 주속 160 m/min 일정 · 정회전)',
+      'G97 S800 M03     (회전수 800 rpm 고정 · 정회전)'
+    ],
+    keys: ['G', 'S'],
+    when: '<b>G96</b>은 지름이 바뀌어도 <b>절삭 주속(Vc, m/min)을 일정</b>하게 유지해요(지름이 작아지면 회전수 ↑). <b>G97</b>은 <b>회전수(rpm)를 고정</b>할 때 — 홈·절단·나사·드릴은 G97이 기본이에요.',
+    params: [
+      { k: 'S(96)', c: 's', d: 'G96: 절삭 주속 m/min (예: S160 → Vc 160 m/min)' },
+      { k: 'S(97)', c: 's', d: 'G97: 고정 회전수 rpm (예: S800 → 800 rpm)' },
+      { k: 'G50', c: 'g', d: '최고 회전수 제한(rpm) — G96에서 작은 지름에 회전수 폭주 방지' },
+      { k: 'M03', c: 'm', d: '주축 정회전 (M04 역회전 · M05 정지)' }
+    ],
+    caution: '⚠ G96 쓸 때 G50 최고 회전수 제한을 빼먹으면 작은 지름에서 회전수가 폭주 — 홈·나사·드릴·절단은 반드시 G97 고정 회전수!',
+    sample: 'cycle', sampleLabel: '샘플1: G50 S2200 · G96 S160 M03 · G96 S220',
+    anim: 'G96', dur: 7000, cap: 'G96 = 주속 일정(Vc 고정) / G97 = 회전수 고정(rpm 고정)'
+  }
+};
+
+var GG = { open: false, active: 'G00', playing: false, raf: 0, t: 0, dur: 3000, frames: 0, lastTs: 0, drawnAt: 0 };
+
+function ggTokClass(L) {
+  if (L === 'G') return 'tok-g';
+  if (L === 'M' || L === 'T' || L === 'N') return 'tok-m';
+  if (L === 'S') return 'tok-s';
+  if (L === 'X' || L === 'Z' || L === 'U' || L === 'W') return 'tok-' + L.toLowerCase();
+  if (L === 'R' || L === 'I' || L === 'K') return 'tok-' + L.toLowerCase();
+  if (L === 'P' || L === 'Q') return 'tok-' + L.toLowerCase();
+  if (L === 'F') return 'tok-f';
+  return 'tok-m';
+}
+function ggExampleLineHtml(raw, keys) {
+  var out = '';
+  var re = /(\([^)]*\))|([A-Za-z][-+]?(?:\d+\.?\d*|\.\d+)?)|(\s+)|(.)/g;
+  var m;
+  while ((m = re.exec(raw)) !== null) {
+    if (m[1]) { out += '<span class="gg-tok tok-cm">' + esc(m[1]) + '</span>'; continue; }
+    if (m[2]) {
+      var tok = m[2], L = tok.charAt(0).toUpperCase();
+      var cls = 'gg-tok ' + ggTokClass(L);
+      if (keys && keys.indexOf(L) >= 0) cls += ' key';
+      out += '<span class="' + cls + '">' + esc(tok) + '</span>';
+      continue;
+    }
+    out += esc(m[0]);
+  }
+  return out;
+}
+function ggParamChipHtml(p) {
+  return '<div class="gg-chip"><b class="gg-tok tok-' + esc(p.c || 'x') + '">' + esc(p.k) + '</b><span>' + esc(p.d) + '</span></div>';
+}
+
+// ---- 재생 루프 (rAF · 일시정지/다시 보기/닫기 시 타이머 정리) ----
+function ggRAF(fn) {
+  if (typeof requestAnimationFrame === 'function') return requestAnimationFrame(fn);
+  return setTimeout(function () { fn(Date.now()); }, 33);
+}
+function ggCAF(id) {
+  if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id);
+  else clearTimeout(id);
+}
+function updateGuidePlayBtn() {
+  try {
+    if (els.ggPlayBtn) {
+      els.ggPlayBtn.textContent = GG.playing ? '⏸ 일시정지' : '▶ 재생';
+      if (GG.playing) els.ggPlayBtn.classList.add('on'); else els.ggPlayBtn.classList.remove('on');
+    }
+  } catch (e0) { /* 무시 */ }
+}
+function guideStartAnim() {
+  if (!GG.open) return;
+  if (GG.playing) { updateGuidePlayBtn(); return; }
+  GG.playing = true;
+  GG.lastTs = 0;
+  var step = function (ts) {
+    if (!GG.open || !GG.playing) { GG.raf = 0; return; }
+    var now = (typeof ts === 'number') ? ts : Date.now();
+    if (!GG.lastTs) GG.lastTs = now;
+    var dt = now - GG.lastTs;
+    if (dt < 0) dt = 0;
+    if (dt > 100) dt = 100;   // 탭 전환·백그라운드 복귀 때 점프 방지
+    GG.lastTs = now;
+    GG.t += dt;
+    if (GG.t >= GG.dur) GG.t = GG.t % GG.dur;
+    guideDrawFrame();
+    GG.frames++;
+    GG.raf = ggRAF(step);
+  };
+  GG.raf = ggRAF(step);
+  updateGuidePlayBtn();
+}
+function guidePauseAnim() {
+  GG.playing = false;
+  if (GG.raf) { ggCAF(GG.raf); GG.raf = 0; }
+  GG.lastTs = 0;
+  updateGuidePlayBtn();
+}
+function guideTogglePlay() {
+  if (GG.playing) guidePauseAnim(); else guideStartAnim();
+  return GG.playing;
+}
+function guideReplay() {
+  GG.t = 0; GG.frames = 0; GG.lastTs = 0;
+  guideDrawFrame();
+  if (!GG.playing) guideStartAnim();
+  return true;
+}
+function guideDrawFrame() {
+  if (!GG.open) return;
+  var cv = els.ggCanvas;
+  if (!cv || typeof cv.getContext !== 'function') return;
+  var rect = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { width: 0, height: 0 };
+  var cssW = Math.round(rect.width || 0), cssH = Math.round(rect.height || 0);
+  if (cssW < 40 || cssH < 40) return;
+  var dpr = (window && window.devicePixelRatio) || 1;
+  var pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
+  if (cv.width !== pw) cv.width = pw;
+  if (cv.height !== ph) cv.height = ph;
+  var ctx = cv.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  var e = GCODE_GUIDE[GG.active];
+  if (!e) return;
+  var p = GG.dur > 0 ? Math.max(0, Math.min(1, GG.t / GG.dur)) : 0;
+  var fn = GG_ANIM[e.anim];
+  if (fn) fn(ctx, cssW, cssH, p, GG.t);
+  GG.drawnAt = GG.t;
+}
+function setGuideTab(id, autoplay) {
+  if (!GCODE_GUIDE[id]) id = 'G00';
+  GG.active = id;
+  var e = GCODE_GUIDE[id];
+  try {
+    var tabs = document.querySelectorAll('#ggTabs .gg-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].getAttribute('data-gg') === id) tabs[i].classList.add('active');
+      else tabs[i].classList.remove('active');
+    }
+  } catch (e0) { /* 무시 */ }
+  try {
+    if (els.ggCode) els.ggCode.textContent = e.id;
+    if (els.ggName) els.ggName.textContent = e.name;
+    if (els.ggBadge) els.ggBadge.textContent = e.badge;
+    var ex = '';
+    for (var li = 0; li < e.lines.length; li++) ex += '<div class="gg-ex-line">' + ggExampleLineHtml(e.lines[li], e.keys) + '</div>';
+    if (els.ggExample) els.ggExample.innerHTML = ex;
+    if (els.ggWhen) els.ggWhen.innerHTML = e.when;
+    var ph = '';
+    for (var pi = 0; pi < e.params.length; pi++) ph += ggParamChipHtml(e.params[pi]);
+    if (els.ggParams) els.ggParams.innerHTML = ph;
+    if (els.ggCaution) els.ggCaution.textContent = e.caution;
+    if (els.ggSimNote) els.ggSimNote.innerHTML = '<b>연결:</b> ' + esc(e.sampleLabel) + ' — 버튼을 누르면 이 화면을 닫고 바로 열어 분석합니다.';
+    if (els.ggCap) els.ggCap.textContent = e.cap;
+    if (els.ggSimBtn) els.ggSimBtn.textContent = '▶ 시뮬레이터에 넣어 보기';
+  } catch (e1) { /* 무시 */ }
+  GG.dur = e.dur || 4000;
+  GG.t = 0; GG.frames = 0; GG.lastTs = 0; GG.drawnAt = 0;
+  guidePauseAnim();
+  if (autoplay === false) guideDrawFrame(); else guideStartAnim();
+}
+function openGcodeGuide(id) {
+  try {
+    closeToolModal(); closeBlueprint();
+    GG.open = true;
+    els.gcodeGuideModal.classList.add('open');
+    els.gcodeGuideModal.setAttribute('aria-hidden', 'false');
+    setGuideTab(id || GG.active || 'G00', true);
+  } catch (e) { /* 무시 */ }
+}
+function closeGcodeGuide() {
+  try {
+    guidePauseAnim();
+    GG.open = false;
+    els.gcodeGuideModal.classList.remove('open');
+    els.gcodeGuideModal.setAttribute('aria-hidden', 'true');
+  } catch (e) { /* 무시 */ }
+}
+
+// ---- [시뮬레이터에 넣어 보기] : 연결된 샘플 탭을 그대로 열어 체험 (기존 샘플/회귀 무손상) ----
+function loadSampleForGuide(key) {
+  try {
+    if (!SAMPLES[key]) return false;
+    stopPlay();
+    var btns = document.querySelectorAll('.sample-btn');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-sample') === key) btns[i].classList.add('active');
+      else btns[i].classList.remove('active');
+    }
+    els.gcodeInput.value = SAMPLES[key];
+    els.material.value = 'S45C';
+    els.apInput.value = '2.0';
+    if (key === 'pipe') {
+      els.stockType.value = 'pipe'; els.stockLen.value = '140'; els.chuckPress.value = '18';
+      els.stockDia.value = '60'; els.chuckGrip.value = '25';
+    } else if (key === 'shaft') {
+      els.stockType.value = 'bar'; els.stockLen.value = '220'; els.chuckPress.value = '22';
+      els.stockDia.value = '40'; els.chuckGrip.value = '35';
+    } else if (key === 'face') {
+      els.stockType.value = 'bar'; els.stockLen.value = '60'; els.chuckPress.value = '22';
+      els.stockDia.value = '60'; els.chuckGrip.value = '25';
+    } else {
+      els.stockType.value = 'bar'; els.stockLen.value = '90'; els.chuckPress.value = '22';
+      els.stockDia.value = '60'; els.chuckGrip.value = '25';
+    }
+    parseProgram();
+    if (els.tabRun && typeof els.tabRun.click === 'function') els.tabRun.click();
+    else { els.tabRun.classList.add('active'); els.tabEdit.classList.remove('active'); els.lineList.style.display = 'block'; els.gcodeInput.style.display = 'none'; }
+    return true;
+  } catch (e) { return false; }
+}
+function loadProgramForGuide(text, label) {
+  try {
+    stopPlay();
+    var btns = document.querySelectorAll('.sample-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    els.gcodeInput.value = text;
+    els.material.value = 'S45C'; els.apInput.value = '2.0';
+    els.stockType.value = 'bar'; els.stockLen.value = '90'; els.chuckPress.value = '22';
+    els.stockDia.value = '60'; els.chuckGrip.value = '25';
+    if (els.fileMsg) els.fileMsg.innerHTML = '📖 <b>G코드 설명 도감</b> 미니 예시 불러옴 — ' + esc(label) + ' · 자동 분석 시작!';
+    parseProgram();
+    if (els.tabRun && typeof els.tabRun.click === 'function') els.tabRun.click();
+    else { els.tabRun.classList.add('active'); els.tabEdit.classList.remove('active'); els.lineList.style.display = 'block'; els.gcodeInput.style.display = 'none'; }
+    return true;
+  } catch (e) { return false; }
+}
+function guideOpenInSim() {
+  var e = GCODE_GUIDE[GG.active];
+  if (!e) return false;
+  closeGcodeGuide();
+  var ok = false;
+  if (e.sample && SAMPLES[e.sample]) ok = loadSampleForGuide(e.sample);
+  else if (e.program === 'G74_DEMO') ok = loadProgramForGuide(G74_DEMO_PROG, e.sampleLabel);
+  try { if (window && typeof window.scrollTo === 'function') window.scrollTo(0, 0); } catch (e0) { /* 무시 */ }
+  return ok;
+}
+
+// =====================================================================
+//  미니 동작 애니메이션 (canvas 2D — 실제 작은 영상 창처럼 반복)
+// =====================================================================
+var GGC = {
+  bg: '#0b1016', grid: '#141d29', center: '#3b4c63', stock: '#2a394c', stockEdge: '#5c7697',
+  gold: '#f6c90e', cyan: '#58b4ff', green: '#38d399', orange: '#ff9f43', purple: '#b48cff',
+  teal: '#4dd0e1', red: '#ff5c6c', text: '#eef2f6', muted: '#93a1b2', dim: '#65758b'
+};
+function ggFont(px, bold) { return (bold ? 'bold ' : '') + px + 'px Pretendard, "Noto Sans KR", sans-serif'; }
+function ggMono(px, bold) { return (bold ? 'bold ' : '') + px + 'px "JetBrains Mono", ui-monospace, monospace'; }
+function ggText(ctx, txt, x, y, color, font, align) {
+  ctx.fillStyle = color; ctx.font = font; ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(txt, x, y);
+}
+function ggClipText(ctx, txt, x, y, maxW, color, font, align) {
+  ctx.font = font;
+  var t = String(txt);
+  try {
+    if (ctx.measureText && ctx.measureText(t).width > maxW) {
+      while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+      t += '…';
+    }
+  } catch (e0) { /* 무시 */ }
+  ggText(ctx, t, x, y, color, font, align);
+}
+function ggTag(ctx, txt, x, y, color, font, align) {
+  ctx.font = font;
+  var tw = 0;
+  try { tw = ctx.measureText(String(txt)).width; } catch (e0) { tw = String(txt).length * 7; }
+  var mm = /([0-9.]+)px/.exec(String(font)), fs = mm ? parseFloat(mm[1]) : 10.5;
+  var padX = 5, top = y - fs - 3, h = fs + 7;
+  var x0 = (align === 'right') ? (x - tw - padX) : (align === 'center' ? (x - tw / 2 - padX) : (x - padX));
+  ctx.save(); ctx.fillStyle = 'rgba(8,12,18,.82)'; ctx.fillRect(x0, top, tw + padX * 2, h); ctx.restore();
+  ggText(ctx, txt, x, y, color, font, align);
+}
+function ggLine(ctx, x1, y1, x2, y2, color, lw, dash) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 2; if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+}
+function ggPoly(ctx, pts, color, lw, dash) {
+  if (!pts || pts.length < 2) return;
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.stroke(); ctx.restore();
+}
+function ggArrow(ctx, x1, y1, x2, y2, color, lw, head) {
+  ggLine(ctx, x1, y1, x2, y2, color, lw || 2, null);
+  var ang = Math.atan2(y2 - y1, x2 - x1), h = head || 7;
+  ctx.save(); ctx.fillStyle = color; ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - h * Math.cos(ang - 0.42), y2 - h * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - h * Math.cos(ang + 0.42), y2 - h * Math.sin(ang + 0.42));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function ggDot(ctx, x, y, r, fill) {
+  ctx.save(); ctx.fillStyle = fill || GGC.gold; ctx.beginPath(); ctx.arc(x, y, r || 5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#0b1016'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+}
+function ggTool(ctx, x, y, color) {
+  ctx.save();
+  ctx.fillStyle = '#1e2a3a'; ctx.strokeStyle = '#4a5f7d'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x - 9, y - 26); ctx.lineTo(x + 9, y - 26); ctx.lineTo(x + 6, y - 5); ctx.lineTo(x - 6, y - 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = color || GGC.gold; ctx.strokeStyle = '#0b1016'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y - 8); ctx.lineTo(x, y - 13); ctx.lineTo(x + 7, y - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function ggScene(ctx, w, h, o) {
+  var hudW = o.hudW === undefined ? Math.min(236, Math.round(w * 0.34)) : o.hudW;
+  var left = 26, top = 20, padBottom = o.padBottom || 28;
+  var plotW = w - left - hudW - 20;
+  var cy = h - padBottom;
+  var zSpan = o.zMax - o.zMin;
+  var s = Math.min(plotW / zSpan, (cy - top) / o.rMax);
+  if (!(s > 0)) s = 1;
+  var x0 = left + Math.max(0, (plotW - zSpan * s) / 2);
+  var m = { s: s, cy: cy, top: top, x0: x0, zMin: o.zMin, zMax: o.zMax, plotW: plotW, plotRight: left + plotW, hudX: left + plotW + 14, w: w, h: h };
+  m.px = function (z) { return x0 + (z - o.zMin) * s; };
+  m.pr = function (r) { return cy - r * s; };
+  m.pd = function (dia) { return cy - (dia / 2) * s; };
+  ctx.fillStyle = GGC.bg; ctx.fillRect(0, 0, w, h);
+  ctx.save(); ctx.strokeStyle = GGC.grid; ctx.lineWidth = 1;
+  var gx;
+  for (gx = m.px(0); gx > left - 2; gx -= 10 * s) { ctx.beginPath(); ctx.moveTo(gx, top - 8); ctx.lineTo(gx, cy + 4); ctx.stroke(); }
+  for (gx = m.px(0); gx < m.plotRight + 2; gx += 10 * s) { ctx.beginPath(); ctx.moveTo(gx, top - 8); ctx.lineTo(gx, cy + 4); ctx.stroke(); }
+  var gy;
+  for (gy = cy; gy > top - 10; gy -= 10 * s) { ctx.beginPath(); ctx.moveTo(left - 6, gy); ctx.lineTo(m.plotRight, gy); ctx.stroke(); }
+  ctx.restore();
+  ggLine(ctx, left - 6, cy, m.plotRight, cy, GGC.center, 1.4, [7, 5]);
+  ggLine(ctx, m.hudX - 9, 12, m.hudX - 9, h - 12, '#1c2735', 1, null);
+  ggText(ctx, 'Z →', m.plotRight - 2, cy + 20, GGC.dim, ggMono(10, true), 'right');
+  ggText(ctx, 'X (지름) ↑', left - 2, top - 6, GGC.dim, ggFont(10, true), 'left');
+  return m;
+}
+function ggStock(ctx, m, zLeft, zRight, r) {
+  var x1 = m.px(zLeft), x2 = m.px(zRight), y = m.pr(r);
+  ctx.save();
+  try {
+    var g = ctx.createLinearGradient(0, y, 0, m.cy);
+    g.addColorStop(0, '#35485f'); g.addColorStop(1, '#22303f');
+    ctx.fillStyle = g;
+  } catch (e0) { ctx.fillStyle = GGC.stock; }
+  ctx.fillRect(x1, y, x2 - x1, m.cy - y);
+  ctx.strokeStyle = GGC.stockEdge; ctx.lineWidth = 1.3; ctx.strokeRect(x1, y, x2 - x1, m.cy - y);
+  ctx.restore();
+}
+function ggEraseRect(ctx, m, zHi, zLo, rLo, rHi) {
+  // zHi(오른쪽, 0에 가까움) ~ zLo(왼쪽) 구간에서 반지름 rLo ~ rHi 를 소재에서 지운다
+  var x1 = m.px(zLo), x2 = m.px(zHi);
+  ctx.save(); ctx.fillStyle = GGC.bg; ctx.fillRect(x1, m.pr(rHi), x2 - x1, (rHi - rLo) * m.s); ctx.restore();
+}
+function ggEraseAbovePoly(ctx, m, pts, rTop) {
+  // pts [[z,r],...] (z 내림차순: 0 → 음수) 위쪽을 rTop 까지 지운다
+  if (!pts.length) return;
+  ctx.save(); ctx.fillStyle = GGC.bg; ctx.beginPath();
+  ctx.moveTo(m.px(pts[0][0]), m.pr(rTop)); ctx.lineTo(m.px(pts[pts.length - 1][0]), m.pr(rTop));
+  for (var i = pts.length - 1; i >= 0; i--) ctx.lineTo(m.px(pts[i][0]), m.pr(pts[i][1]));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function ggHud(ctx, m, lines) {
+  var x = m.hudX, y = 32;
+  for (var i = 0; i < lines.length; i++) {
+    var L = lines[i];
+    if (L.t === '---') { ggLine(ctx, x, y - 5, m.w - 12, y - 5, '#223042', 1, null); y += 7; continue; }
+    var sz = L.s || 12;
+    ggClipText(ctx, L.t, x, y, m.w - x - 10, L.c || GGC.text, L.mono ? ggMono(sz, L.b) : ggFont(sz, L.b), 'left');
+    y += Math.round(sz * 1.5) + 4;
+  }
+}
+function ggNum(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function ggPolyLen(pts) {
+  var cum = [0];
+  for (var i = 1; i < pts.length; i++) {
+    var dz = pts[i][0] - pts[i - 1][0], dr = pts[i][1] - pts[i - 1][1];
+    cum.push(cum[i - 1] + Math.sqrt(dz * dz + dr * dr));
+  }
+  return { cum: cum, total: cum[cum.length - 1] || 1 };
+}
+function ggPointAtLen(pts, info, dist) {
+  if (dist <= 0) return { z: pts[0][0], r: pts[0][1], i: 0 };
+  for (var i = 1; i < pts.length; i++) {
+    if (dist <= info.cum[i] || i === pts.length - 1) {
+      var f = (dist - info.cum[i - 1]) / ((info.cum[i] - info.cum[i - 1]) || 1e-9);
+      if (f < 0) f = 0; if (f > 1) f = 1;
+      return { z: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, r: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f, i: i };
+    }
+  }
+  var n = pts.length - 1; return { z: pts[n][0], r: pts[n][1], i: n };
+}
+function ggProfileCrossZ(prof, L) {
+  for (var i = 1; i < prof.length; i++) {
+    var z0 = prof[i - 1][0], r0 = prof[i - 1][1], z1 = prof[i][0], r1 = prof[i][1];
+    if ((r0 < L && r1 >= L) || (r0 <= L && r1 > L)) {
+      var t = (L - r0) / ((r1 - r0) || 1e-9);
+      if (t < 0) t = 0; if (t > 1) t = 1;
+      return z0 + (z1 - z0) * t;
+    }
+  }
+  return prof[prof.length - 1][0];
+}
+
+// ---- G00 : 급속 위치결정 (대각선 주의) ----
+function ggAnimG00(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -8, zMax: 90, rMax: 56, hudW: Math.min(250, w * 0.36), padBottom: 28 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  ggStock(ctx, m, -8, 0, 30);
+  var A = { z: 80, d: 100 }, B = { z: 2, d: 62 };
+  var ax = m.px(A.z), ay = m.pd(A.d), bx = m.px(B.z), by = m.pd(B.d);
+  ggLine(ctx, ax, ay, bx, by, 'rgba(88,180,255,.42)', 2, [6, 5]);
+  var pp = 0, mode = 'A';
+  if (p < 0.12) { pp = 0; mode = 'A'; }
+  else if (p < 0.42) { pp = (p - 0.12) / 0.30; mode = 'go'; }
+  else if (p < 0.64) { pp = 1; mode = 'B'; }
+  else if (p < 0.92) { pp = 1 - (p - 0.64) / 0.28; mode = 'back'; }
+  else { pp = 0; mode = 'A'; }
+  var cx2 = ax + (bx - ax) * pp, cy2 = ay + (by - ay) * pp;
+  ggLine(ctx, ax, ay, cx2, cy2, GGC.cyan, 2.8, null);
+  ggDot(ctx, ax, ay, 4, GGC.cyan); ggDot(ctx, bx, by, 4, GGC.green);
+  ggText(ctx, 'A  X100. Z80.', ax + 8, ay + 4, GGC.cyan, ggMono(11, true), 'left');
+  ggText(ctx, 'B  X62. Z2.', bx + 10, by - 10, GGC.green, ggMono(11, true), 'left');
+  if (mode === 'B') {
+    ctx.save(); ctx.strokeStyle = 'rgba(255,92,108,.9)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.arc(bx, by, 15 + (Math.sin(t / 110) * 2.5), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    ggText(ctx, '⚠ 충돌 주의', bx + 20, by + 16, GGC.red, ggFont(12, true), 'left');
+  }
+  ggTool(ctx, cx2, cy2, GGC.gold);
+  ggText(ctx, '소재 Ø60', m.px(-4), m.pr(30) - 8, GGC.dim, ggFont(10, true), 'center');
+  ctx.restore();
+  ggHud(ctx, m, [
+    { t: 'G00 급속 위치결정', c: GGC.gold, s: 14, b: true },
+    { t: '절삭 아님 · F 무시', c: GGC.muted, s: 11.5, b: true },
+    { t: '---' },
+    { t: 'X·Z 한 줄 = 대각선 45°', c: '#7fd7ff', s: 13, b: true },
+    { t: '급속 속도는 기계가 정함', c: GGC.muted, s: 11 },
+    { t: mode === 'B' ? '⚠ 소재·척 충돌 주의!' : (mode === 'back' ? '빠르게 후퇴 중…' : '빠르게 이동 중…'), c: mode === 'B' ? GGC.red : GGC.cyan, s: 13, b: true }
+  ]);
+}
+
+// ---- G01 : 직선 절삭 이송 ----
+function ggAnimG01(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -28, zMax: 8, rMax: 34, hudW: Math.min(250, w * 0.36), padBottom: 30 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  ggStock(ctx, m, -27, 0, 30);
+  var P0 = { z: 2, r: 32 }, S = { z: 0, r: 30 }, C = { z: -3, r: 19 }, E = { z: -22, r: 19 };
+  var c1 = p < 0.40 ? Math.max(0, Math.min(1, (p - 0.15) / 0.25)) : 1;
+  var c2 = p < 0.55 ? 0 : Math.max(0, Math.min(1, (p - 0.55) / 0.33));
+  var pos;
+  if (p < 0.15) { var f = p / 0.15; pos = { z: P0.z + (S.z - P0.z) * f, r: P0.r + (S.r - P0.r) * f }; }
+  else if (p < 0.40) { pos = { z: S.z + (C.z - S.z) * c1, r: S.r + (C.r - S.r) * c1 }; }
+  else if (p < 0.55) { pos = { z: C.z, r: C.r }; }
+  else if (p < 0.88) { pos = { z: C.z + (E.z - C.z) * c2, r: 19 }; }
+  else { var f2 = (p - 0.88) / 0.12; pos = { z: E.z, r: 19 + (34 - 19) * f2 }; }
+  // 깎인 부분
+  if (c1 > 0) {
+    var zc = S.z + (C.z - S.z) * c1, rc = S.r + (C.r - S.r) * c1;
+    ctx.save(); ctx.fillStyle = GGC.bg; ctx.beginPath();
+    ctx.moveTo(m.px(S.z), m.pr(30)); ctx.lineTo(m.px(zc), m.pr(rc)); ctx.lineTo(m.px(zc), m.pr(30)); ctx.closePath(); ctx.fill(); ctx.restore();
+    ggLine(ctx, m.px(S.z), m.pr(30), m.px(zc), m.pr(rc), GGC.gold, 3.2, null);
+  }
+  if (c2 > 0) {
+    var ze = C.z + (E.z - C.z) * c2;
+    ggEraseRect(ctx, m, C.z, ze, 19, 30);
+    ggLine(ctx, m.px(C.z), m.pr(19), m.px(ze), m.pr(19), GGC.gold, 3.2, null);
+  }
+  ggPoly(ctx, [[m.px(S.z), m.pr(30)], [m.px(C.z), m.pr(19)], [m.px(E.z), m.pr(19)]], 'rgba(246,201,14,.35)', 1.6, [5, 4]);
+  var tx = m.px(pos.z), ty = m.pr(pos.r);
+  ggTool(ctx, tx, ty, GGC.gold);
+  ggTag(ctx, 'X38.', m.px(-3) + 10, m.pr(19) + 19, GGC.gold, ggMono(11, true), 'left');
+  ggTag(ctx, 'Z-22.', m.px(-22), m.pr(19) + 19, GGC.gold, ggMono(11, true), 'center');
+  ggTag(ctx, 'C3 (45°)', m.px(1) + 8, m.pr(26), '#7fd7ff', ggMono(11, true), 'left');
+  var cur = p < 0.40 ? 'G01 X38. Z-3. F0.15' : (p < 0.88 ? 'G01 Z-22. F0.15' : 'G00 X64. (후퇴)');
+  ctx.restore();
+  ggHud(ctx, m, [
+    { t: 'G01 직선 절삭', c: GGC.green, s: 14, b: true },
+    { t: cur, c: GGC.text, s: 12, b: true, mono: true },
+    { t: '---' },
+    { t: 'F = 이송속도 (0.15 mm/rev)', c: GGC.green, s: 12, b: true },
+    { t: 'X·Z 동시 = 경사(모따기·테이퍼)', c: '#7fd7ff', s: 11.5, b: true },
+    { t: 'Z만 = 외경 · X만 = 단면', c: GGC.muted, s: 11 }
+  ]);
+}
+
+// ---- G02 / G03 : 원호 절삭 ----
+function ggAnimG02(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -36, zMax: 5, rMax: 26, hudW: Math.min(250, w * 0.36), padBottom: 30 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  ggStock(ctx, m, -36, 0, 24);
+  ggEraseRect(ctx, m, 0, -24, 20, 24);
+  ggLine(ctx, m.px(0), m.pr(20), m.px(-24), m.pr(20), 'rgba(246,201,14,.55)', 2.4, null);
+  var A = { z: -24, r: 20 }, B = { z: -28, r: 24 }, Cc = { z: -24, r: 24 }, R = 4;
+  var arcPts = [];
+  for (var i = 0; i <= 24; i++) { var th = (-90 - 90 * i / 24) * Math.PI / 180; arcPts.push([m.px(Cc.z + R * Math.cos(th)), m.pr(Cc.r + R * Math.sin(th))]); }
+  ggPoly(ctx, arcPts, 'rgba(246,201,14,.35)', 1.8, [5, 4]);
+  var drawingG02 = true, u = 1, theta = -180;
+  if (p < 0.46) { drawingG02 = true; u = p / 0.46; theta = -90 - 90 * u; }
+  else if (p < 0.54) { drawingG02 = true; u = 1; theta = -180; }
+  else { drawingG02 = false; u = Math.min(1, (p - 0.54) / 0.46); theta = -180 + 90 * u; }
+  var curZ = Cc.z + R * Math.cos(theta * Math.PI / 180), curR = Cc.r + R * Math.sin(theta * Math.PI / 180);
+  var traced = [], j, t2;
+  if (drawingG02) { for (j = 0; j <= 24 * u; j++) { t2 = (-90 - 90 * j / 24) * Math.PI / 180; traced.push([m.px(Cc.z + R * Math.cos(t2)), m.pr(Cc.r + R * Math.sin(t2))]); } }
+  else { for (j = 0; j <= 24 * u; j++) { t2 = (-180 + 90 * j / 24) * Math.PI / 180; traced.push([m.px(Cc.z + R * Math.cos(t2)), m.pr(Cc.r + R * Math.sin(t2))]); } }
+  ggPoly(ctx, traced, drawingG02 ? GGC.gold : GGC.teal, 3.4, null);
+  var cx = m.px(Cc.z), cyc = m.pr(Cc.r);
+  ggLine(ctx, cx - 10, cyc, cx + 10, cyc, '#7fd7ff', 1.4, null); ggLine(ctx, cx, cyc - 10, cx, cyc + 10, '#7fd7ff', 1.4, null);
+  ggTag(ctx, '중심 O', cx + 14, cyc - 9, '#7fd7ff', ggFont(10.5, true), 'left');
+  ggText(ctx, 'K0 (Z 0)', cx + 16, cyc + 10, '#cdb4ff', ggMono(10, true), 'left');
+  ggLine(ctx, cx, cyc, m.px(curZ), m.pr(curR), 'rgba(180,140,255,.85)', 1.4, [4, 3]);
+  var ax = m.px(A.z), ay = m.pr(A.r);
+  ggArrow(ctx, ax, ay, ax, cyc, '#cdb4ff', 1.8, 6);
+  ggText(ctx, 'I4', ax + 8, (ay + cyc) / 2 + 5, '#cdb4ff', ggMono(11, true), 'left');
+  ggDot(ctx, ax, ay, 3.5, GGC.gold); ggDot(ctx, m.px(B.z), m.pr(B.r), 3.5, GGC.teal);
+  // 범례 (소재 안쪽 빈 공간)
+  ggTag(ctx, 'A 시작 X40. Z-24.', m.px(-35.2), m.pr(15), GGC.gold, ggMono(10.5, true), 'left');
+  ggTag(ctx, 'B 끝   X48. Z-28.', m.px(-35.2), m.pr(10.5), GGC.teal, ggMono(10.5, true), 'left');
+  ggTag(ctx, 'I4. = 시작점→중심 (X 반지름 ↑)', m.px(-35.2), m.pr(6), '#cdb4ff', ggMono(10, true), 'left');
+  ggTool(ctx, m.px(curZ), m.pr(curR), drawingG02 ? GGC.gold : GGC.teal);
+  ctx.restore();
+  ggHud(ctx, m, [
+    { t: drawingG02 ? 'G02 ↻ 시계 방향' : 'G03 ↺ 반시계 방향', c: drawingG02 ? GGC.gold : GGC.teal, s: 15, b: true },
+    { t: drawingG02 ? 'G02 X48. Z-28. R4.' : 'G03 X48. Z-28. I4. K0.', c: GGC.text, s: 11.5, b: true, mono: true },
+    { t: '---' },
+    { t: 'R4. = 원호 반지름 직접 지정', c: GGC.purple, s: 12, b: true },
+    { t: 'I·K = 시작점→중심 거리', c: '#cdb4ff', s: 11.5, b: true },
+    { t: 'I = X(반지름) 방향 · K = Z 방향', c: GGC.muted, s: 11 },
+    { t: '같은 원호도 방향이 반대!', c: GGC.muted, s: 11 }
+  ]);
+}
+
+// ---- G71 : 외경 길이 방향 황삭 사이클 ----
+function ggAnimG71(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -61, zMax: 7, rMax: 34, hudW: Math.min(254, w * 0.35), padBottom: 28 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  ggStock(ctx, m, -60, 0, 30);
+  var prof = [[0, 16], [-3, 19], [-22, 19], [-26, 23], [-40, 23], [-54, 27], [-54, 30]];
+  var levels = [27.5, 25, 22.5, 20, 17.5, 16.6], Rret = 1.0, N = levels.length;
+  var idx = Math.min(N - 1, Math.floor(p * N));
+  var q = Math.min(0.9999, p * N - idx);
+  var k;
+  for (k = 0; k < idx; k++) {
+    var zE = ggProfileCrossZ(prof, levels[k]);
+    ggEraseRect(ctx, m, 2, zE, levels[k], 33);
+    ggLine(ctx, m.px(zE), m.pr(levels[k]), m.px(2), m.pr(levels[k]), 'rgba(88,180,255,.55)', 1.6, null);
+    ggLine(ctx, m.px(zE), m.pr(levels[k]), m.px(zE + Rret), m.pr(levels[k] + Rret), 'rgba(88,180,255,.45)', 1.3, null);
+  }
+  var L = levels[idx], zE2 = ggProfileCrossZ(prof, L);
+  var prevZ = idx > 0 ? ggProfileCrossZ(prof, levels[idx - 1]) : 2;
+  var prevR = idx > 0 ? levels[idx - 1] : 32;
+  var cur, phase;
+  if (q < 0.22) { var f = q / 0.22; cur = { z: prevZ + (2 - prevZ) * f, r: prevR + (L - prevR) * f }; phase = 'rapid'; }
+  else if (q < 0.78) {
+    var f2 = (q - 0.22) / 0.56, zNow = 2 + (zE2 - 2) * f2; cur = { z: zNow, r: L }; phase = 'cut';
+    ggEraseRect(ctx, m, 2, zNow, L, 33);
+    ggLine(ctx, m.px(zNow), m.pr(L), m.px(2), m.pr(L), GGC.orange, 3, null);
+  } else if (q < 0.88) {
+    var f3 = (q - 0.78) / 0.10; cur = { z: zE2 + Rret * f3, r: L + Rret * f3 }; phase = 'retract';
+    ggEraseRect(ctx, m, 2, zE2, L, 33);
+    ggLine(ctx, m.px(zE2), m.pr(L), m.px(2), m.pr(L), GGC.orange, 3, null);
+    ggLine(ctx, m.px(zE2), m.pr(L), m.px(cur.z), m.pr(cur.r), GGC.gold, 2.6, null);
+    ggText(ctx, 'R1.0', m.px(cur.z) + 4, m.pr(cur.r) - 4, GGC.gold, ggMono(10.5, true), 'left');
+  } else {
+    var f4 = (q - 0.88) / 0.12; cur = { z: (zE2 + Rret) + (2 - (zE2 + Rret)) * f4, r: L + Rret }; phase = 'rapid';
+    ggEraseRect(ctx, m, 2, zE2, L, 33);
+    ggLine(ctx, m.px(zE2), m.pr(L), m.px(2), m.pr(L), GGC.orange, 3, null);
+  }
+  var pp = [], j;
+  for (j = 0; j < prof.length; j++) pp.push([m.px(prof[j][0]), m.pr(prof[j][1])]);
+  ggPoly(ctx, pp, 'rgba(246,201,14,.9)', 2, [5, 4]);
+  var ux = m.px(5.2);
+  ggArrow(ctx, ux, m.pr(30), ux, m.pr(27.5), '#7fd7ff', 1.6, 5);
+  ggText(ctx, 'U2.5', ux + 5, m.pr(28.7) + 4, '#7fd7ff', ggMono(10.5, true), 'left');
+  ggTool(ctx, m.px(cur.z), m.pr(cur.r), phase === 'cut' ? GGC.orange : GGC.gold);
+  ctx.restore();
+  ggHud(ctx, m, [
+    { t: 'G71 외경 황삭', c: GGC.gold, s: 14, b: true },
+    { t: 'U2.5 R1.0', c: '#7fd7ff', s: 13, b: true, mono: true },
+    { t: 'P100 Q200 U0.6 W0.1', c: GGC.text, s: 11.5, b: true, mono: true },
+    { t: '---' },
+    { t: '패스 ' + (idx + 1) + ' / ' + N, c: GGC.orange, s: 14, b: true },
+    { t: '절입 반지름 ' + L.toFixed(1) + ' mm', c: GGC.muted, s: 11.5, b: true },
+    { t: phase === 'cut' ? '지금 절삭 중 (F0.25)' : (phase === 'retract' ? 'R1.0 → 45° 퇴피' : '빠른 복귀'), c: phase === 'retract' ? GGC.gold : (phase === 'cut' ? GGC.orange : GGC.cyan), s: 11.5, b: true },
+    { t: 'P~Q = N100~N200 형상', c: GGC.muted, s: 11 }
+  ]);
+}
+
+// ---- G70 : 정삭 마무리 사이클 ----
+function ggAnimG70(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -61, zMax: 7, rMax: 34, hudW: Math.min(254, w * 0.35), padBottom: 28 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  ggStock(ctx, m, -60, 0, 30);
+  var prof = [[0, 16], [-3, 19], [-22, 19], [-26, 23], [-40, 23], [-54, 27], [-54, 30]];
+  var rough = [[0, 16.6], [-3, 19.6], [-22, 19.6], [-26, 23.6], [-40, 23.6], [-54, 27.6], [-54, 30]];
+  ggEraseAbovePoly(ctx, m, rough, 31);
+  var rp = [], j;
+  for (j = 0; j < rough.length; j++) rp.push([m.px(rough[j][0]), m.pr(rough[j][1])]);
+  ggPoly(ctx, rp, 'rgba(255,159,67,.65)', 1.6, [4, 4]);
+  var fp = []; for (j = 0; j < prof.length; j++) fp.push([m.px(prof[j][0]), m.pr(prof[j][1])]);
+  ggPoly(ctx, fp, 'rgba(246,201,14,.35)', 1.8, [5, 4]);
+  var info = ggPolyLen(prof);
+  var trace = p < 0.12 ? 0 : (p < 0.9 ? (p - 0.12) / 0.78 : 1);
+  var dist = info.total * trace;
+  var pt = ggPointAtLen(prof, info, dist);
+  // 따라온 부분 (금색)
+  var done = [], n = pt.i;
+  for (j = 0; j < n; j++) done.push([m.px(prof[j][0]), m.pr(prof[j][1])]);
+  done.push([m.px(pt.z), m.pr(pt.r)]);
+  ggPoly(ctx, done, GGC.gold, 3.4, null);
+  var cur;
+  if (p < 0.12) { var f = p / 0.12; cur = { z: 4 + (prof[0][0] - 4) * f, r: 32 + (prof[0][1] - 32) * f }; }
+  else if (p < 0.9) cur = pt;
+  else { var f2 = (p - 0.9) / 0.1; cur = { z: prof[prof.length - 1][0], r: prof[prof.length - 1][1] + (32 - prof[prof.length - 1][1]) * f2 }; }
+  ggTool(ctx, m.px(cur.z), m.pr(cur.r), GGC.gold);
+  ggText(ctx, 'N100', m.px(0) + 6, m.pr(16) - 10, GGC.gold, ggMono(10.5, true), 'left');
+  ggText(ctx, 'N200', m.px(-54) - 4, m.pr(30) + 14, GGC.gold, ggMono(10.5, true), 'center');
+  ggText(ctx, '황삭 후 여유 (U0.6)', m.px(-34), m.pr(25) - 6, GGC.orange, ggFont(10.5, true), 'center');
+  ctx.restore();
+  ggHud(ctx, m, [
+    { t: 'G70 정삭 마무리', c: GGC.gold, s: 14, b: true },
+    { t: 'G70 P100 Q200 F0.12', c: GGC.text, s: 12, b: true, mono: true },
+    { t: '---' },
+    { t: 'T0505 정삭 바이트로 교체', c: GGC.muted, s: 11.5, b: true },
+    { t: p < 0.9 ? '형상 따라가는 중…' : '정삭 완료!', c: p < 0.9 ? GGC.green : GGC.gold, s: 13, b: true },
+    { t: 'P~Q = 황삭과 같은 N번호', c: GGC.muted, s: 11 },
+    { t: '황삭 여유(U·W)만 깎아 냄', c: GGC.muted, s: 11 }
+  ]);
+}
+
+// ---- G72 : 단면 황삭 사이클 ----
+function ggAnimG72(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -28, zMax: 8, rMax: 33, hudW: Math.min(250, w * 0.35), padBottom: 30 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  ggStock(ctx, m, -27, 0, 30);
+  var prof = [[0, 27], [-8, 22], [-14, 15], [-18, 12], [-24, 9]];
+  function profR(z) {
+    if (z <= prof[prof.length - 1][0]) return prof[prof.length - 1][1];
+    for (var i = 1; i < prof.length; i++) {
+      if (z <= prof[i - 1][0] && z >= prof[i][0]) {
+        var f = (z - prof[i - 1][0]) / ((prof[i][0] - prof[i - 1][0]) || 1e-9);
+        return prof[i - 1][1] + (prof[i][1] - prof[i - 1][1]) * f;
+      }
+    }
+    return prof[0][1];
+  }
+  function eraseFaced(zc) {
+    var pts = [], zz;
+    for (zz = 0; zz > zc; zz -= 0.5) pts.push([zz, profR(zz)]);
+    pts.push([zc, profR(zc)]);
+    ggEraseAbovePoly(ctx, m, pts, 31);
+  }
+  var W = 2.0, R = 0.5, N = 12;
+  var idx = Math.min(N - 1, Math.floor(p * N)), q = Math.min(0.9999, p * N - idx);
+  var zk = -W * (idx + 1), rTarget = profR(zk), k;
+  for (k = 0; k < idx; k++) eraseFaced(-W * (k + 1));
+  var cur, phase;
+  if (q < 0.16) { var f = q / 0.16; cur = { z: 4 + (zk - 4) * f, r: 32 }; phase = 'rapid'; eraseFaced(zk); }
+  else if (q < 0.72) {
+    var f2 = (q - 0.16) / 0.56; cur = { z: zk, r: 32 + (rTarget - 32) * f2 }; phase = 'cut';
+    eraseFaced(zk);
+    ggLine(ctx, m.px(zk), m.pr(cur.r), m.px(zk), m.pr(rTarget), GGC.orange, 3, null);
+  } else if (q < 0.86) { var f3 = (q - 0.72) / 0.14; cur = { z: zk + R * f3, r: rTarget }; phase = 'retract'; eraseFaced(zk); }
+  else { var f4 = (q - 0.86) / 0.14; cur = { z: zk + R, r: rTarget + (32 - rTarget) * f4 }; phase = 'rapid'; eraseFaced(zk); }
+  var pp = [], j;
+  for (j = 0; j < prof.length; j++) pp.push([m.px(prof[j][0]), m.pr(prof[j][1])]);
+  ggPoly(ctx, pp, 'rgba(246,201,14,.9)', 2, [5, 4]);
+  ggLine(ctx, m.px(zk), m.pr(2), m.px(zk), m.cy - 2, 'rgba(255,159,67,.55)', 1.2, [3, 3]);
+  ggText(ctx, 'Z' + zk.toFixed(0), m.px(zk), m.cy + 20, GGC.orange, ggMono(11, true), 'center');
+  ggText(ctx, 'Z0 앞면', m.px(0) + 4, m.cy + 20, GGC.dim, ggFont(10, true), 'left');
+  ggArrow(ctx, m.px(zk), m.pr(32.5) - 1, m.px(zk + W), m.pr(32.5) - 1, '#7fd7ff', 1.6, 5);
+  ggText(ctx, 'W2.0', m.px(zk + W) + 4, m.pr(32.5) + 4, '#7fd7ff', ggMono(10.5, true), 'left');
+  ggTool(ctx, m.px(cur.z), m.pr(cur.r), phase === 'cut' ? GGC.orange : GGC.gold);
+  ctx.restore();
+  ggHud(ctx, m, [
+    { t: 'G72 단면 황삭', c: GGC.gold, s: 14, b: true },
+    { t: 'W2.0 R0.5', c: '#7fd7ff', s: 13, b: true, mono: true },
+    { t: 'P100 Q200 U0.4 W0.15', c: GGC.text, s: 11.5, b: true, mono: true },
+    { t: '---' },
+    { t: '패스 ' + (idx + 1) + ' / ' + N, c: GGC.orange, s: 14, b: true },
+    { t: 'Z 절입 ' + zk.toFixed(0) + ' mm', c: GGC.muted, s: 11.5, b: true },
+    { t: phase === 'cut' ? 'X 방향(위→아래) 단면 절삭' : (phase === 'retract' ? 'R0.5 퇴피' : '다음 Z 위치로'), c: phase === 'cut' ? GGC.orange : GGC.cyan, s: 11.5, b: true },
+    { t: 'G71과 반대로 W(Z) 절입', c: GGC.muted, s: 11 }
+  ]);
+}
+
+// ---- G74 : 드릴 · 펙 드릴링 사이클 ----
+function ggAnimG74(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -28, zMax: 9, rMax: 17, hudW: Math.min(250, w * 0.36), padBottom: 46 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  var stockR = 15, drillR = 4, Rret = 1.0, Q = 5, total = 24, N = 5;
+  ggStock(ctx, m, -27, 0, stockR);
+  var idx = Math.min(N - 1, Math.floor(p * N)), q = Math.min(0.9999, p * N - idx);
+  var prevD = idx * Q, curD = Math.min(total, (idx + 1) * Q);
+  var zb = 3;   // 시작(후퇴) 위치 Z3
+  var tipZ, phase, holeD = prevD;
+  if (q < 0.12) { var f = q / 0.12; tipZ = zb + (prevD * -1 - zb) * f; phase = 'rapid'; holeD = prevD; }
+  else if (q < 0.62) { var f2 = (q - 0.12) / 0.50; tipZ = -prevD + (-curD + prevD) * f2; phase = 'cut'; holeD = -tipZ; }
+  else if (q < 0.72) { var f3 = (q - 0.62) / 0.10; tipZ = -curD + Rret * f3; phase = 'retract'; holeD = curD; }
+  else if (q < 0.86) { var f4 = (q - 0.72) / 0.14; tipZ = (-curD + Rret) + (zb - (-curD + Rret)) * f4; phase = 'out'; holeD = curD; }
+  else { var f5 = (q - 0.86) / 0.14; tipZ = zb + (-curD - zb) * f5; phase = 'in'; holeD = curD; }
+  if (p >= 0.995) { tipZ = zb; holeD = total; }
+  if (holeD < 0.05) holeD = 0;
+  // 구멍 (중심선 양쪽 r=drillR)
+  if (holeD > 0) {
+    var hx1 = m.px(-holeD), hx2 = m.px(0), hy = m.pr(drillR);
+    ctx.save(); ctx.fillStyle = GGC.bg; ctx.fillRect(hx1, hy, hx2 - hx1, drillR * 2 * m.s);
+    ctx.strokeStyle = 'rgba(77,208,225,.55)'; ctx.lineWidth = 1.2; ctx.strokeRect(hx1, hy, hx2 - hx1, drillR * 2 * m.s); ctx.restore();
+  }
+  // 깊이 눈금 (드릴보다 먼저 그려 드릴 몸체에 가리지 않게)
+  for (var d = 0; d <= total; d += Q) {
+    var xx = m.px(-d);
+    ggLine(ctx, xx, m.cy - 4, xx, m.cy + 4, 'rgba(147,161,178,.5)', 1, null);
+    ggText(ctx, 'Z-' + d, xx, m.cy + 16, d <= holeD ? GGC.teal : GGC.dim, ggMono(10, true), 'center');
+  }
+  // 드릴 (팁 각 118° → 길이 = r / tan59°)
+  var tipLen = drillR / Math.tan(59 * Math.PI / 180);
+  var tipX = m.px(tipZ), baseX = m.px(tipZ + tipLen), endX = m.plotRight + 8, topY = m.pr(drillR), botY = m.pr(-drillR);
+  ctx.save();
+  ctx.fillStyle = '#1f4b55'; ctx.strokeStyle = GGC.teal; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(tipX, m.cy); ctx.lineTo(baseX, topY); ctx.lineTo(endX, topY); ctx.lineTo(endX, botY); ctx.lineTo(baseX, botY); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(77,208,225,.45)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(baseX + 4, topY + 2); ctx.lineTo(baseX + 12, botY - 2); ctx.moveTo(baseX + 16, topY + 2); ctx.lineTo(baseX + 24, botY - 2); ctx.stroke();
+  ctx.restore();
+  ggText(ctx, '드릴 Ø8 · T1111 · X0. 중심', m.px(-26.5), m.pr(stockR) - 8, GGC.teal, ggFont(10.5, true), 'left');
+  ctx.restore();
+  ggHud(ctx, m, [
+    { t: 'G74 펙 드릴링', c: GGC.teal, s: 14, b: true },
+    { t: 'R1.0  Q5000  F0.12', c: GGC.text, s: 12, b: true, mono: true },
+    { t: 'G74 Z-24. (끝 깊이)', c: '#7fd7ff', s: 12, b: true, mono: true },
+    { t: '---' },
+    { t: '펙 ' + (idx + 1) + ' / ' + N + ' · 깊이 Z-' + Math.round(holeD), c: GGC.teal, s: 14, b: true },
+    { t: phase === 'cut' ? 'Q 5mm 파는 중…' : (phase === 'retract' ? 'R1.0 후퇴 (칩 끊기)' : (phase === 'out' || phase === 'in' ? '칩 배출 후 재진입' : '빠르게 접근')), c: phase === 'cut' ? GGC.orange : GGC.cyan, s: 12, b: true },
+    { t: 'Q5000 = 5mm (0.001mm 정수)', c: GGC.muted, s: 11 }
+  ]);
+}
+
+// ---- G75 : 외경·내경 홈 가공 사이클 ----
+function ggAnimG75(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -46, zMax: 6, rMax: 34, hudW: Math.min(250, w * 0.35), padBottom: 30 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  var stockR = 30, grooveR = 19, toolHalf = 2, P = 1.5, Npl = 4, Rret = 0.5;
+  var peckLevels = [28, 26, 24, 22, 20, 19], Npk = peckLevels.length;
+  ggStock(ctx, m, -45, 0, stockR);
+  var idx = Math.min(Npl - 1, Math.floor(p * Npl)), q = Math.min(0.9999, p * Npl - idx);
+  var zc = -33 - P * idx, k, j;
+  // 완료된 홈 위치
+  for (k = 0; k < idx; k++) {
+    var zk0 = -33 - P * k;
+    ggEraseRect(ctx, m, zk0 + toolHalf, zk0 - toolHalf, grooveR, stockR + 2);
+  }
+  var toolR = 31.5, phase, curZ = zc, curR = toolR;
+  if (q < 0.08) { phase = 'rapid'; curR = toolR; }
+  else if (q < 0.72) {
+    var u = ((q - 0.08) / 0.64) * Npk;
+    var pj = Math.min(Npk - 1, Math.floor(u)), lu = u - pj;
+    var fromR = pj === 0 ? stockR : peckLevels[pj - 1], toR = peckLevels[pj];
+    if (lu < 0.78) { curR = fromR + (toR - fromR) * (lu / 0.78); phase = 'cut'; }
+    else { curR = toR + Rret * ((lu - 0.78) / 0.22); phase = 'retract'; }
+    ggEraseRect(ctx, m, zc + toolHalf, zc - toolHalf, grooveR, Math.min(curR, stockR + 2));
+  } else if (q < 0.82) { var f3 = (q - 0.72) / 0.10; curR = grooveR + (toolR - grooveR) * f3; phase = 'up'; ggEraseRect(ctx, m, zc + toolHalf, zc - toolHalf, grooveR, stockR + 2); }
+  else {
+    var f4 = (q - 0.82) / 0.18; var nextZ = (idx < Npl - 1) ? (-33 - P * (idx + 1)) : zc;
+    curZ = zc + (nextZ - zc) * f4; curR = toolR; phase = 'shift';
+    ggEraseRect(ctx, m, zc + toolHalf, zc - toolHalf, grooveR, stockR + 2);
+  }
+  // 최종 홈 형상 점선 (Z-31 ~ Z-39.5)
+  var gx1 = m.px(-31), gx2 = m.px(-33 - P * 3 - toolHalf), gy = m.pr(grooveR), gt = m.pr(stockR);
+  ctx.save(); ctx.strokeStyle = 'rgba(246,201,14,.55)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.strokeRect(gx2, gy, gx1 - gx2, gt - gy); ctx.restore();
+  // 홈 바이트(날 폭 4mm)
+  var bx1 = m.px(curZ - toolHalf), bx2 = m.px(curZ + toolHalf), by = m.pr(curR), btop = m.pr(33);
+  ctx.save(); ctx.fillStyle = 'rgba(255,159,67,.82)'; ctx.strokeStyle = GGC.gold; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.rect(bx1, btop, bx2 - bx1, by - btop); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = GGC.gold; ctx.fillRect(bx1, by - 3, bx2 - bx1, 3); ctx.restore();
+  ggTag(ctx, '홈 날 폭 4mm', bx2 + 6, btop + 12, GGC.gold, ggFont(10, true), 'left');
+  ggTag(ctx, 'Ø38', gx2 - 4, gy + 16, GGC.gold, ggMono(10.5, true), 'right');
+  ggText(ctx, 'Z-40 끝', m.px(-40), m.cy + 18, GGC.gold, ggMono(10.5, true), 'left');
+  // P 이동 화살표 (소재 안쪽 아래)
+  var pyP = m.pr(10);
+  ggArrow(ctx, m.px(zc), pyP, m.px(zc - P), pyP, '#7fd7ff', 1.6, 5);
+  ggTag(ctx, 'P1.5', m.px(zc - P) - 5, pyP + 4, '#7fd7ff', ggMono(10.5, true), 'right');
+  ctx.restore();
+  ggHud(ctx, m, [
+    { t: 'G75 홈 가공', c: GGC.gold, s: 14, b: true },
+    { t: 'X38. Z-40. P1500 Q2000', c: GGC.text, s: 11.5, b: true, mono: true },
+    { t: 'R0.5  F0.06 (G97 S700)', c: GGC.muted, s: 11, b: true, mono: true },
+    { t: '---' },
+    { t: '홈 위치 Z' + zc.toFixed(1) + ' · ' + (idx + 1) + '/' + Npl, c: GGC.orange, s: 13.5, b: true },
+    { t: '지금 바닥 Ø' + (curR * 2).toFixed(0), c: GGC.muted, s: 11.5, b: true },
+    { t: phase === 'cut' ? 'Q2mm 펙 절입 중' : (phase === 'retract' ? 'R0.5 퇴피' : (phase === 'shift' ? 'P1.5 옆으로 이동' : '빠르게 빼기/접근')), c: phase === 'cut' ? GGC.orange : GGC.cyan, s: 11.5, b: true },
+    { t: '홈 폭 = 날 4 + 1.5×3 = 8.5mm', c: GGC.muted, s: 10.5 }
+  ]);
+}
+
+// ---- G76 : 나사 절삭 사이클 (2줄 형식) ----
+function ggAnimG76(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -27, zMax: 8, rMax: 23, hudW: Math.min(256, w * 0.36), padBottom: 30 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  var stockR = 22, majorR = 20, depthD = 1.227, pitch = 2, N = 8, zEnd = -21, zStart = 3;
+  var rootR = majorR - depthD;
+  ggStock(ctx, m, -26, 0, stockR);
+  ggEraseRect(ctx, m, 0, zEnd, majorR, stockR + 2);   // 나사 구간 Ø40 까지 미리 연삭된 상태
+  // 최종 나사 형상 (톱니) — 현재 깊이까지만
+  var idx = Math.min(N - 1, Math.floor(p * N)), q = Math.min(0.9999, p * N - idx);
+  function passDepth(i) { return depthD * Math.sqrt((i + 1) / N); }
+  var curPassD = passDepth(idx), doneD = idx > 0 ? passDepth(idx - 1) : 0;
+  var curR, curZ, phase;
+  if (q < 0.12) { var f = q / 0.12; curZ = zStart; curR = majorR + 0.5; phase = 'rapid'; }
+  else if (q < 0.78) { var f2 = (q - 0.12) / 0.66; curZ = zStart + (zEnd - zStart) * f2; curR = majorR - curPassD; phase = 'cut'; }
+  else if (q < 0.86) { var f3 = (q - 0.78) / 0.08; curZ = zEnd; curR = (majorR - curPassD) + (curPassD + 0.5) * f3; phase = 'up'; }
+  else { var f4 = (q - 0.86) / 0.14; curZ = zEnd + (zStart - zEnd) * f4; curR = majorR + 0.5; phase = 'back'; }
+  var drawnD = phase === 'cut' ? curPassD : (idx > 0 ? doneD : 0);
+  if (phase === 'up' || phase === 'back') drawnD = curPassD;
+  // 톱니 프로파일 (깊이 drawnD)
+  if (drawnD > 0.01) {
+    var pts = [], z = 0, rr = majorR - drawnD;
+    pts.push([m.px(0), m.pr(majorR)]);
+    while (z > zEnd) {
+      var zn = Math.max(zEnd, z - pitch);
+      var seg = [z, z - 0.125 * pitch, z - 0.5 * pitch, z - 0.875 * pitch, zn];
+      var rr2 = [majorR, majorR, rr, majorR, majorR];
+      for (var si = 1; si < seg.length; si++) if (seg[si] >= zEnd - 1e-6) pts.push([m.px(Math.max(zEnd, seg[si])), m.pr(rr2[si])]);
+      z = zn;
+    }
+    ggPoly(ctx, pts, 'rgba(180,140,255,.9)', 2.2, null);
+  }
+  // 이전 패스 절삭선
+  for (var k = 0; k < idx; k++) {
+    var rk = majorR - passDepth(k);
+    ggLine(ctx, m.px(0), m.pr(rk), m.px(zEnd), m.pr(rk), 'rgba(180,140,255,.35)', 1.4, null);
+  }
+  // 현재 패스 절삭선
+  if (phase === 'cut' || phase === 'up') {
+    var x1 = m.px(Math.min(0, curZ)), x2 = m.px(zEnd);
+    if (curZ < 0) ggLine(ctx, x1, m.pr(curR), m.px(0), m.pr(curR), GGC.purple, 2.6, null);
+    ggDot(ctx, m.px(curZ), m.pr(curR), 4, GGC.gold);
+  }
+  // 60° 나사 바이트 (삼각)
+  var tx = m.px(curZ), ty = m.pr(curR);
+  ctx.save(); ctx.fillStyle = GGC.purple; ctx.strokeStyle = '#0b1016'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(tx, ty + 2); ctx.lineTo(tx - 7, ty - 12); ctx.lineTo(tx + 7, ty - 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#241c3a'; ctx.strokeStyle = '#6f5a9a'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.rect(tx - 8, ty - 34, 16, 22); ctx.fill(); ctx.stroke(); ctx.restore();
+  // 산높이 P1227 화살표
+  var pxA = m.px(-24.5);
+  ggArrow(ctx, pxA, m.pr(majorR), pxA, m.pr(rootR), '#ffb86b', 1.6, 5);
+  ggTag(ctx, 'P1227', pxA + 7, (m.pr(majorR) + m.pr(rootR)) / 2 + 4, '#ffb86b', ggMono(10, true), 'left');
+  ggText(ctx, 'Ø40', m.px(-2) + 4, m.pr(majorR) - 6, GGC.dim, ggMono(10, true), 'left');
+  // 회전 표시
+  var ang = (t / 1000) * 3.0;
+  ggText(ctx, '⟳ G97 고정 회전수', m.px(-24), m.pr(14), GGC.purple, ggFont(11, true), 'left');
+  ctx.restore();
+  ggHud(ctx, m, [
+    { t: 'G76 나사 절삭 (2줄)', c: GGC.purple, s: 14, b: true },
+    { t: 'P020060 Q100 R0.05', c: GGC.text, s: 11.5, b: true, mono: true },
+    { t: 'X37.55 Z-21. P1227 Q400 F2.0', c: GGC.text, s: 11, b: true, mono: true },
+    { t: '---' },
+    { t: '패스 ' + (idx + 1) + ' / ' + N, c: GGC.purple, s: 14, b: true },
+    { t: '절입 ' + curPassD.toFixed(3) + ' mm (반지름)', c: GGC.muted, s: 11.5, b: true },
+    { t: phase === 'cut' ? 'F2.0 = 피치 2.0mm 로 이송' : (phase === 'up' ? '후퇴' : (phase === 'back' ? '시작점으로 복귀' : '접근 중')), c: phase === 'cut' ? GGC.orange : GGC.cyan, s: 11.5, b: true },
+    { t: '산높이 1.227 · 60° · G97 필수', c: GGC.muted, s: 10.5 }
+  ]);
+}
+
+// ---- G96 / G97 : 주속 일정 제어 vs 회전수 고정 제어 ----
+function ggAnimG96(ctx, w, h, p, t) {
+  var m = ggScene(ctx, w, h, { zMin: -24, zMax: 6, rMax: 33, hudW: Math.min(266, w * 0.38), padBottom: 30 });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, m.hudX - 8, h); ctx.clip();   // 장면은 HUD 경계에서 잘라 겹침 방지
+  var stockR = 30, rMin = 5, G50 = 2200, S96 = 160, S97 = 800;
+  ggStock(ctx, m, -23, 0, stockR);
+  var mode, u;
+  if (p < 0.47) { mode = 'G96'; u = p / 0.47; }
+  else if (p < 0.53) { mode = 'G96'; u = 1; }
+  else { mode = 'G97'; u = Math.min(1, (p - 0.53) / 0.47); }
+  var curR = stockR + (rMin - stockR) * u, D = curR * 2;
+  var rpm, vc, capped = false;
+  if (mode === 'G96') {
+    vc = S96;
+    var raw = 1000 * S96 / (Math.PI * D);
+    if (raw > G50) { rpm = G50; capped = true; } else rpm = raw;
+  } else {
+    rpm = S97; vc = Math.PI * D * S97 / 1000;
+  }
+  // 회전 표시 (주속/회전수에 비례해 빨라짐)
+  var ang = (t / 1000) * (rpm / 60) * 360 * 0.035;
+  var sx = m.px(-12), sy = m.pr(15), sr = Math.min(20, 14 * m.s / 3);
+  ctx.save(); ctx.strokeStyle = 'rgba(147,161,178,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = mode === 'G96' ? GGC.gold : GGC.cyan; ctx.beginPath();
+  ctx.arc(sx + Math.cos(ang) * sr, sy + Math.sin(ang) * sr, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ggText(ctx, '주축 회전', sx, sy + sr + 12, GGC.dim, ggFont(10, true), 'center');
+  // 절삭 중인 단면 (Z0) — 공구가 반지름 방향으로 이동
+  var tx = m.px(0), ty = m.pr(curR);
+  ggLine(ctx, tx, m.cy, tx, m.pr(stockR), 'rgba(255,159,67,.35)', 3, null);
+  ggLine(ctx, tx, m.cy, tx, ty, GGC.orange, 3.4, null);
+  ggTool(ctx, tx, ty, mode === 'G96' ? GGC.gold : GGC.cyan);
+  // 불꽃(절삭점)
+  var sp = 3 + Math.sin(t / 60) * 1.5;
+  ctx.save(); ctx.fillStyle = 'rgba(255,220,120,.9)'; ctx.beginPath(); ctx.arc(tx + 3, ty + 2, sp, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ggText(ctx, 'Ø' + D.toFixed(0), tx - 8, ty + 4, GGC.text, ggMono(11, true), 'right');
+  ctx.restore();
+  // HUD (전용: 큰 회전수 + G50 게이지)
+  var x = m.hudX, y = 32, W = m.w - x - 12;
+  ggText(ctx, mode === 'G96' ? 'G96 주속 일정' : 'G97 회전수 고정', x, y, mode === 'G96' ? GGC.gold : GGC.cyan, ggFont(15, true), 'left'); y += 24;
+  ggText(ctx, mode === 'G96' ? 'Vc = ' + vc + ' m/min 일정' : '회전수 ' + S97 + ' rpm 고정', x, y, GGC.muted, ggFont(12, true), 'left'); y += 24;
+  ggText(ctx, 'N ' + ggNum(rpm) + ' rpm', x, y, GGC.text, ggMono(22, true), 'left'); y += 22;
+  ggText(ctx, '지름 Ø' + D.toFixed(0) + ' · Vc ' + vc.toFixed(0) + ' m/min', x, y, GGC.muted, ggFont(11.5, true), 'left'); y += 18;
+  // G50 게이지
+  var gw = Math.min(190, W), gx = x, gy = y + 4;
+  ctx.save(); ctx.fillStyle = '#16202c'; ctx.fillRect(gx, gy, gw, 10);
+  var frac = Math.min(1, rpm / (G50 * 1.15));
+  ctx.fillStyle = capped ? GGC.red : (mode === 'G96' ? GGC.gold : GGC.cyan); ctx.fillRect(gx, gy, gw * frac, 10);
+  var capX = gx + gw * (G50 / (G50 * 1.15));
+  ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(capX, gy - 4); ctx.lineTo(capX, gy + 14); ctx.stroke();
+  ctx.restore();
+  ggText(ctx, 'G50 S2200 상한', gx + gw, gy + 28, GGC.dim, ggFont(10.5, true), 'right');
+  y = gy + 48;
+  ggText(ctx, capped ? '⚠ G50 상한에 걸려 2200 rpm 고정!' : (mode === 'G96' ? '지름이 작아지면 회전수 ↑' : '지름이 바뀌어도 회전수 그대로'), x, y, capped ? GGC.red : (mode === 'G96' ? GGC.gold : GGC.cyan), ggFont(12, true), 'left'); y += 20;
+  ggText(ctx, 'N = 1000 × Vc ÷ (π × D)', x, y, GGC.muted, ggMono(11, true), 'left');
+}
+
+var GG_ANIM = { 'G00': ggAnimG00, 'G01': ggAnimG01, 'G02': ggAnimG02, 'G71': ggAnimG71, 'G70': ggAnimG70, 'G72': ggAnimG72, 'G74': ggAnimG74, 'G75': ggAnimG75, 'G76': ggAnimG76, 'G96': ggAnimG96 };
+
+// 이벤트 연결 (v4.1)
+if (els.gcodeGuideBtn) els.gcodeGuideBtn.onclick = function () { openGcodeGuide(GG.active || 'G00'); };
+if (els.gcodeGuideClose) els.gcodeGuideClose.onclick = function () { closeGcodeGuide(); };
+if (els.gcodeGuideModal) els.gcodeGuideModal.onclick = function (ev) { if (ev && ev.target === els.gcodeGuideModal) closeGcodeGuide(); };
+if (els.ggPlayBtn) els.ggPlayBtn.onclick = function () { guideTogglePlay(); };
+if (els.ggReplayBtn) els.ggReplayBtn.onclick = function () { guideReplay(); };
+if (els.ggSimBtn) els.ggSimBtn.onclick = function () { guideOpenInSim(); };
+var ggTabBtns = (els.ggTabs && els.ggTabs.querySelectorAll) ? els.ggTabs.querySelectorAll('.gg-tab') : [];
+for (var gt = 0; gt < ggTabBtns.length; gt++) {
+  (function (b) { b.onclick = function () { setGuideTab(b.getAttribute('data-gg') || 'G00', true); }; })(ggTabBtns[gt]);
+}
+
 if (window.addEventListener) {
   window.addEventListener('resize', function () {
     try {
       if (els.toolModal.classList.contains('open')) { renderToolModal(); }
       if (els.bpModal.classList.contains('open')) { openBlueprint(); }
+      if (GG.open) { guideDrawFrame(); }   // v4.1: G코드 설명 애니메이션 캔버스 크기 갱신
     } catch (e) { /* 무시 */ }
   });
   window.addEventListener('keydown', function (ev) {
     try {
-      if (ev && ev.key === 'Escape') { closeToolModal(); closeBlueprint(); }
+      if (ev && ev.key === 'Escape') { closeToolModal(); closeBlueprint(); closeGcodeGuide(); }
     } catch (e) { /* 무시 */ }
   });
 }
